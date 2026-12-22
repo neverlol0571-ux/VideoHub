@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09070f"><title>VideoHub</title>
+<style>
+:root{color-scheme:dark;--bg:#09070f;--panel:#171321;--muted:#aaa3b5;--purple:#b78cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f2ff;font:15px system-ui,sans-serif}
+header{height:64px;display:flex;align-items:center;gap:18px;padding:0 22px;border-bottom:1px solid #2a2236;background:#0d0a14;position:sticky;top:0}
+.brand{font-weight:850;letter-spacing:1.5px;color:var(--purple)}.search{flex:1;max-width:620px;margin:auto;background:#1a1524;border:1px solid #332a40;border-radius:24px;padding:11px 16px;color:#c9bfd5}
+main{max-width:1180px;margin:34px auto;padding:0 20px}.hero{padding:30px;border-radius:24px;background:linear-gradient(120deg,#241638,#171321 55%,#2b1b19);border:1px solid #49345f}
+h1{font-size:clamp(28px,5vw,46px);margin:0 0 10px}.muted{color:var(--muted);line-height:1.6}.chips{display:flex;gap:9px;overflow:auto;margin:22px 0}.chip{white-space:nowrap;border:1px solid #3b3049;background:#1b1624;border-radius:20px;padding:9px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}.tile{background:var(--panel);border:1px solid #2b2336;border-radius:16px;overflow:hidden}.thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#35234d,#171321 60%,#63331f);display:grid;place-items:center;color:#d9c2ff;font-size:30px}.tile h3{font-size:15px;margin:13px 14px 5px}.tile p{font-size:12px;color:var(--muted);margin:0 14px 16px}.note{margin-top:24px;padding:16px;border:1px solid #3a3047;border-radius:14px;color:var(--muted);font-size:13px}
+@media(max-width:600px){header{padding:0 14px}.grid{grid-template-columns:1fr 1fr;gap:10px}.tile h3{font-size:13px}.tile p{font-size:11px}}
+</style></head><body>
+<header><div class="brand">VIDEOHUB</div><div class="search">Поиск видео — скоро</div></header>
+<main><section class="hero"><h1>Твоя видеоплатформа</h1><p class="muted">Локальная основа VideoHub. Здесь появятся длинные видео, Shorts, каналы, подписки и рекомендации.</p></section>
+<nav class="chips"><span class="chip">Все</span><span class="chip">Музыка</span><span class="chip">Игры</span><span class="chip">Технологии</span><span class="chip">Обучение</span><span class="chip">Shorts</span></nav>
+<section class="grid"><article class="tile"><div class="thumb">▶</div><h3>Длинные видео</h3><p>Полноценный просмотр</p></article><article class="tile"><div class="thumb">▮▮</div><h3>Shorts</h3><p>Вертикальная лента</p></article><article class="tile"><div class="thumb">◎</div><h3>Каналы</h3><p>Авторы и подписки</p></article><article class="tile"><div class="thumb">⌕</div><h3>Рекомендации</h3><p>Персональная главная</p></article></section>
+<div class="note">Демонстрационная оболочка первого этапа. Реальные видео, загрузка, аккаунты и публичный туннель будут подключены следующими этапами.</div></main></body></html>
