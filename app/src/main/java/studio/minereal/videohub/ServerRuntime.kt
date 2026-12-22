@@ -6,8 +6,13 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.engine.ApplicationEngine
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.respondText
+import io.ktor.server.response.respond
+import io.ktor.server.request.queryParameters
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import io.ktor.http.HttpStatusCode
+import org.json.JSONObject
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Collections
@@ -28,7 +33,20 @@ object ServerRuntime {
      call.respondText(html, ContentType.Text.Html)
     }
     get("/health") {
-     call.respondText("""{"status":"ok","service":"videohub-local","version":"0.1.0"}""", ContentType.Application.Json)
+     call.respondText("""{"status":"ok","service":"videohub-local","version":"0.2.0"}""", ContentType.Application.Json)
+    }
+    get("/api/v1/videos") {
+     call.respondText(VideoCatalog(app).listJson(), ContentType.Application.Json)
+    }
+    post("/api/v1/videos") {
+     val title = call.request.queryParameters["title"]?.trim().orEmpty()
+     val description = call.request.queryParameters["description"]?.trim().orEmpty()
+     if (title.isBlank() || title.length > 100 || description.length > 10000) {
+      call.respond(HttpStatusCode.BadRequest, "Invalid title or description")
+     } else {
+      val id = VideoCatalog(app).add(title, description)
+      call.respondText(JSONObject().put("id", id).put("title", title).toString(), ContentType.Application.Json, HttpStatusCode.Created)
+     }
     }
    }
   }.start(wait = false)
