@@ -87,6 +87,16 @@ class MainActivity : ComponentActivity() {
    lan?.let { clipboard.setText(AnnotatedString(it)) }
   }
   AddressCard("Публичный адрес", "Не подключён", "Покажем только проверенный адрес туннеля") { }
+  Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211A30))) {
+   Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("Ключ загрузки", fontWeight = FontWeight.SemiBold)
+    Text("Хранится только на телефоне. Нужен для защищённой загрузки через API.", color = Color(0xFFAAA3B5), fontSize = 12.sp)
+    Text(UploadSecurity.adminKey(context), color = Color(0xFFE9DDFB), fontSize = 11.sp)
+    OutlinedButton(onClick = {
+     clipboard.setText(AnnotatedString(UploadSecurity.adminKey(context)))
+    }) { Icon(Icons.Default.ContentCopy, null); Text(" Копировать ключ") }
+   }
+  }
   Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF171321))) {
    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
     Text("Журнал событий", fontWeight = FontWeight.Bold)
