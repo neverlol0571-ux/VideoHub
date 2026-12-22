@@ -10,6 +10,7 @@ import io.ktor.server.response.respondFile
 import io.ktor.http.HttpHeaders
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.request.receiveChannel
@@ -112,7 +113,34 @@ object ServerRuntime {
       if (!call.response.isCommitted) call.respond(HttpStatusCode.BadRequest, "Upload failed")
      }
     }
+    delete("/api/v1/videos/{id}") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required")
+      return@delete
+     }
+     val id = call.parameters["id"]?.toLongOrNull()
+     if (id == null || id <= 0L) {
+      call.respond(HttpStatusCode.BadRequest, "Invalid video ID")
+      return@delete
+     }
+     val catalog = VideoCatalog(app)
+     val media = catalog.mediaFile(id)
+     if (media == null) {
+      call.respond(HttpStatusCode.NotFound, "Video not found")
+      return@delete
+     }
+     val folder = File(app.filesDir, "videos").canonicalFile
+     val file = File(folder, media.fileName).canonicalFile
+     if (file.path.startsWith(folder.path + File.separator)) file.delete()
+     catalog.delete(id)
+     ServerLog.add("Видео удалено: $id")
+     call.respond(HttpStatusCode.OK, """{"status":"deleted","id":$id}""")
+    }
     post("/api/v1/videos") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required")
+      return@post
+     }
      val title = call.request.queryParameters["title"]?.trim().orEmpty()
      val description = call.request.queryParameters["description"]?.trim().orEmpty()
      if (title.isBlank() || title.length > 100 || description.length > 10000) {
