@@ -3,7 +3,8 @@ package studio.minereal.videohub
 import android.content.Context
 import io.ktor.http.ContentType
 import io.ktor.server.cio.CIO
-import io.ktor.server.engine.ApplicationEngine
+import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.respondText
 import io.ktor.server.response.respondFile
@@ -14,7 +15,6 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.request.receiveChannel
-import io.ktor.server.request.queryParameters
 import io.ktor.utils.io.readAvailable
 import java.io.File
 import java.util.UUID
@@ -26,7 +26,7 @@ import java.util.Collections
 
 object ServerRuntime {
  private const val PORT = 8787
- @Volatile private var engine: ApplicationEngine? = null
+ @Volatile private var engine: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
  @Volatile var running = false
   private set
 
