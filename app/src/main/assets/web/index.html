@@ -40,6 +40,10 @@ async function loadVideos(){
    else{const placeholder=document.createElement('div');placeholder.className='empty';placeholder.textContent='Запись без видеофайла';card.append(placeholder)}
    const title=document.createElement('h3');title.textContent=item.title;card.append(title);
    const desc=document.createElement('p');desc.textContent=(item.description||'')+' · '+prettySize(item.size_bytes||0);card.append(desc);
+   const actions=document.createElement('div');actions.style.padding='0 14px 14px';
+   const remove=document.createElement('button');remove.textContent='Удалить';remove.style.background='#482331';remove.style.color='#ffdce5';
+   remove.addEventListener('click',async()=>{const key=$('key').value;if(!key){$('uploadStatus').textContent='Введи ключ администратора для удаления.';return}if(!confirm('Удалить это видео с телефона?'))return;remove.disabled=true;try{const response=await fetch('/api/v1/videos/'+item.id,{method:'DELETE',headers:{'X-VideoHub-Key':key}});if(!response.ok)throw new Error(await response.text());await loadVideos()}catch(e){$('uploadStatus').textContent='Не удалось удалить: '+e.message;remove.disabled=false}});
+   actions.append(remove);card.append(actions);
    root.append(card);
   }
  }catch(e){root.textContent='Не удалось загрузить каталог: '+e.message}
