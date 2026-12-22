@@ -7,50 +7,54 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Local metadata store. Media bytes are deliberately not accepted by this
- * metadata endpoint; resumable, quota-checked file uploads are a later stage.
- */
-class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 1) {
+class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL(
-            """CREATE TABLE videos (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL,
-                description TEXT NOT NULL DEFAULT '',
-                created_at INTEGER NOT NULL,
-                visibility TEXT NOT NULL DEFAULT 'private'
-            )"""
-        )
+        db.execSQL("""CREATE TABLE videos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            visibility TEXT NOT NULL DEFAULT 'private',
+            file_name TEXT,
+            mime_type TEXT,
+            size_bytes INTEGER NOT NULL DEFAULT 0
+        )""")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Schema migrations will be added before changing the database version.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE videos ADD COLUMN file_name TEXT")
+            db.execSQL("ALTER TABLE videos ADD COLUMN mime_type TEXT")
+            db.execSQL("ALTER TABLE videos ADD COLUMN size_bytes INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
-    fun add(title: String, description: String): Long {
+    fun add(title: String, description: String): Long = insert(title, description, null, null, 0L)
+
+    fun insert(title: String, description: String, fileName: String?, mimeType: String?, size: Long): Long {
         val values = ContentValues().apply {
-            put("title", title)
-            put("description", description)
+            put("title", title); put("description", description)
             put("created_at", System.currentTimeMillis())
+            put("file_name", fileName); put("mime_type", mimeType); put("size_bytes", size)
         }
         return writableDatabase.insertOrThrow("videos", null, values)
     }
 
     fun listJson(): String {
         val items = JSONArray()
-        readableDatabase.query(
-            "videos",
-            arrayOf("id", "title", "description", "created_at", "visibility"),
-            null, null, null, null, "created_at DESC"
-        ).use { cursor ->
+        readableDatabase.query("videos",
+            arrayOf("id", "title", "description", "created_at", "visibility", "mime_type", "size_bytes"),
+            null, null, null, null, "created_at DESC").use { cursor ->
             while (cursor.moveToNext()) {
                 items.put(JSONObject()
                     .put("id", cursor.getLong(0))
                     .put("title", cursor.getString(1))
                     .put("description", cursor.getString(2))
                     .put("created_at", cursor.getLong(3))
-                    .put("visibility", cursor.getString(4)))
+                    .put("visibility", cursor.getString(4))
+                    .put("mime_type", cursor.getString(5) ?: "")
+                    .put("size_bytes", cursor.getLong(6))
+                    .put("has_file", !cursor.isNull(5)))
             }
         }
         return items.toString()
