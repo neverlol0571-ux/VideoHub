@@ -20,7 +20,19 @@ Local-first video platform for Android. The POCO phone is the host; the Android 
 - Video catalog: `GET http://127.0.0.1:8787/api/v1/videos`
 - Add metadata: `POST /api/v1/videos?title=...&description=...`
 
-The metadata endpoint does not upload media files yet. Resumable, quota-checked media upload and playback are the next media milestone.
+### Upload API (raw video body)
+
+The device-local admin key is shown in the Android server dashboard. Keep it private.
+The upload endpoint accepts a raw request body (not multipart), checks the key, media MIME type, title/description limits, declared size, a 1 GiB per-file ceiling and available disk space.
+
+```bash
+curl -X POST "http://127.0.0.1:8787/api/v1/uploads?title=Sample&description=Test" \
+  -H "X-VideoHub-Key: YOUR_DEVICE_KEY" \
+  -H "Content-Type: video/mp4" \
+  --data-binary "@sample.mp4"
+```
+
+Accepted MIME types: MP4, WebM, QuickTime and Matroska. Uploads are stored in the app's private files directory and registered in SQLite. This first upload path is not resumable yet; resumable sessions, playback/streaming, thumbnail extraction and richer quota management remain upcoming work.
 
 ## Build
 
