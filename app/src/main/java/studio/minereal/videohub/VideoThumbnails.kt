@@ -14,9 +14,9 @@ object VideoThumbnails {
             val frame = retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 ?: retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 ?: return null
-            val width = 480
+            val width = 480.coerceAtMost(frame.width)
             val height = (frame.height * (width.toFloat() / frame.width)).toInt().coerceAtLeast(1)
-            val scaled = Bitmap.createScaledBitmap(frame, width.coerceAtMost(frame.width), height, true)
+            val scaled = Bitmap.createScaledBitmap(frame, width, height, true)
             if (scaled !== frame) frame.recycle()
             val folder = File(context.filesDir, "thumbnails").apply { mkdirs() }
             val name = "$videoId.jpg"
