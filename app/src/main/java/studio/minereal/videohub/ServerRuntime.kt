@@ -6,6 +6,8 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.engine.ApplicationEngine
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.respondText
+import io.ktor.server.response.respondFile
+import io.ktor.http.HttpHeaders
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -41,6 +43,26 @@ object ServerRuntime {
     }
     get("/api/v1/videos") {
      call.respondText(VideoCatalog(app).listJson(), ContentType.Application.Json)
+    }
+    get("/api/v1/videos/{id}/file") {
+     val id = call.parameters["id"]?.toLongOrNull()
+     if (id == null || id <= 0L) {
+      call.respond(HttpStatusCode.BadRequest, "Invalid video ID")
+      return@get
+     }
+     val media = VideoCatalog(app).mediaFile(id)
+     if (media == null) {
+      call.respond(HttpStatusCode.NotFound, "Video file not found")
+      return@get
+     }
+     val file = File(File(app.filesDir, "videos"), media.fileName).canonicalFile
+     val root = File(app.filesDir, "videos").canonicalFile
+     if (!file.path.startsWith(root.path + File.separator) || !file.isFile) {
+      call.respond(HttpStatusCode.NotFound, "Video file unavailable")
+      return@get
+     }
+     call.response.headers.append(HttpHeaders.ContentType, media.mimeType)
+     call.respondFile(file)
     }
     post("/api/v1/uploads") {
      if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
