@@ -1,17 +1,65 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09070f"><title>VideoHub</title>
 <style>
-:root{color-scheme:dark;--bg:#09070f;--panel:#171321;--muted:#aaa3b5;--purple:#b78cff}
+:root{color-scheme:dark;--bg:#09070f;--panel:#171321;--muted:#aaa3b5;--purple:#b78cff;--orange:#ff8b45}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f2ff;font:15px system-ui,sans-serif}
-header{height:64px;display:flex;align-items:center;gap:18px;padding:0 22px;border-bottom:1px solid #2a2236;background:#0d0a14;position:sticky;top:0}
+header{height:64px;display:flex;align-items:center;gap:18px;padding:0 22px;border-bottom:1px solid #2a2236;background:#0d0a14;position:sticky;top:0;z-index:2}
 .brand{font-weight:850;letter-spacing:1.5px;color:var(--purple)}.search{flex:1;max-width:620px;margin:auto;background:#1a1524;border:1px solid #332a40;border-radius:24px;padding:11px 16px;color:#c9bfd5}
-main{max-width:1180px;margin:34px auto;padding:0 20px}.hero{padding:30px;border-radius:24px;background:linear-gradient(120deg,#241638,#171321 55%,#2b1b19);border:1px solid #49345f}
-h1{font-size:clamp(28px,5vw,46px);margin:0 0 10px}.muted{color:var(--muted);line-height:1.6}.chips{display:flex;gap:9px;overflow:auto;margin:22px 0}.chip{white-space:nowrap;border:1px solid #3b3049;background:#1b1624;border-radius:20px;padding:9px 14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}.tile{background:var(--panel);border:1px solid #2b2336;border-radius:16px;overflow:hidden}.thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#35234d,#171321 60%,#63331f);display:grid;place-items:center;color:#d9c2ff;font-size:30px}.tile h3{font-size:15px;margin:13px 14px 5px}.tile p{font-size:12px;color:var(--muted);margin:0 14px 16px}.note{margin-top:24px;padding:16px;border:1px solid #3a3047;border-radius:14px;color:var(--muted);font-size:13px}
-@media(max-width:600px){header{padding:0 14px}.grid{grid-template-columns:1fr 1fr;gap:10px}.tile h3{font-size:13px}.tile p{font-size:11px}}
+main{max-width:1180px;margin:28px auto;padding:0 20px}.hero{padding:28px;border-radius:24px;background:linear-gradient(120deg,#241638,#171321 55%,#2b1b19);border:1px solid #49345f}
+h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}.muted{color:var(--muted);line-height:1.6}.chips{display:flex;gap:9px;overflow:auto;margin:20px 0}.chip{white-space:nowrap;border:1px solid #3b3049;background:#1b1624;border-radius:20px;padding:9px 14px}
+.panel{margin:18px 0;padding:20px;background:var(--panel);border:1px solid #30263d;border-radius:18px}.panel h2{margin:0 0 14px;font-size:20px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{width:100%;padding:12px;border:1px solid #453752;border-radius:11px;background:#100d17;color:#fff;font:inherit}.wide{grid-column:1/-1}button{border:0;border-radius:11px;padding:12px 17px;background:var(--purple);color:#170d22;font-weight:750;font-size:14px}button:disabled{opacity:.5}.status{font-size:13px;color:#c8b7da;min-height:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.tile{background:var(--panel);border:1px solid #2b2336;border-radius:16px;overflow:hidden}.tile video{width:100%;aspect-ratio:16/9;background:#050408;display:block}.tile h3{font-size:15px;margin:13px 14px 5px}.tile p{font-size:12px;color:var(--muted);margin:0 14px 16px}.empty{padding:24px;border:1px dashed #493b57;border-radius:14px;color:var(--muted)}small{color:var(--muted)}
+@media(max-width:600px){header{padding:0 14px}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}.grid{grid-template-columns:1fr 1fr;gap:10px}.tile h3{font-size:13px}.tile p{font-size:11px}.panel{padding:15px}}
 </style></head><body>
-<header><div class="brand">VIDEOHUB</div><div class="search">Поиск видео — скоро</div></header>
-<main><section class="hero"><h1>Твоя видеоплатформа</h1><p class="muted">Локальная основа VideoHub. Здесь появятся длинные видео, Shorts, каналы, подписки и рекомендации.</p></section>
-<nav class="chips"><span class="chip">Все</span><span class="chip">Музыка</span><span class="chip">Игры</span><span class="chip">Технологии</span><span class="chip">Обучение</span><span class="chip">Shorts</span></nav>
-<section class="grid"><article class="tile"><div class="thumb">▶</div><h3>Длинные видео</h3><p>Полноценный просмотр</p></article><article class="tile"><div class="thumb">▮▮</div><h3>Shorts</h3><p>Вертикальная лента</p></article><article class="tile"><div class="thumb">◎</div><h3>Каналы</h3><p>Авторы и подписки</p></article><article class="tile"><div class="thumb">⌕</div><h3>Рекомендации</h3><p>Персональная главная</p></article></section>
-<div class="note">Демонстрационная оболочка первого этапа. Реальные видео, загрузка, аккаунты и публичный туннель будут подключены следующими этапами.</div></main></body></html>
+<header><div class="brand">VIDEOHUB</div><div class="search">Локальная видеотека</div></header>
+<main><section class="hero"><h1>Твоя видеоплатформа</h1><p class="muted">Загружай видео на телефон и смотри их в собственной локальной видеотеке. Сервер хранит файлы в приватной памяти приложения.</p></section>
+<section class="panel"><h2>Загрузить видео</h2>
+<div class="formgrid">
+<input class="field" id="title" maxlength="100" placeholder="Название видео (до 100 символов)">
+<input class="field" id="key" type="password" autocomplete="off" placeholder="Ключ загрузки администратора">
+<textarea class="field wide" id="description" maxlength="10000" rows="3" placeholder="Описание (до 10 000 символов)"></textarea>
+<input class="field wide" id="file" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska">
+<div class="wide"><button id="upload">Загрузить на телефон</button> <span class="status" id="uploadStatus" role="status"></span></div>
+</div><small>MP4, WebM, MOV или MKV · максимум 1 ГБ на файл. Для загрузки нужен ключ из панели сервера.</small>
+</section>
+<nav class="chips"><span class="chip">Все видео</span><span class="chip">Длинные видео</span><span class="chip">Shorts — позже</span></nav>
+<section><h2>Моя видеотека</h2><div class="grid" id="videos"><div class="empty">Загрузка каталога…</div></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function prettySize(n){if(n<1024*1024)return (n/1024).toFixed(0)+' КБ';return (n/1024/1024).toFixed(1)+' МБ'}
+async function loadVideos(){
+ const root=$('videos');
+ try{
+  const response=await fetch('/api/v1/videos');
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const items=await response.json();root.replaceChildren();
+  if(!items.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Пока нет загруженных видео. Добавь первое через форму выше.';root.append(empty);return}
+  for(const item of items){
+   const card=document.createElement('article');card.className='tile';
+   if(item.has_file){const video=document.createElement('video');video.controls=true;video.preload='metadata';video.src='/api/v1/videos/'+item.id+'/file';card.append(video)}
+   else{const placeholder=document.createElement('div');placeholder.className='empty';placeholder.textContent='Запись без видеофайла';card.append(placeholder)}
+   const title=document.createElement('h3');title.textContent=item.title;card.append(title);
+   const desc=document.createElement('p');desc.textContent=(item.description||'')+' · '+prettySize(item.size_bytes||0);card.append(desc);
+   root.append(card);
+  }
+ }catch(e){root.textContent='Не удалось загрузить каталог: '+e.message}
+}
+$('upload').addEventListener('click',async()=>{
+ const file=$('file').files[0],title=$('title').value.trim(),key=$('key').value;
+ const status=$('uploadStatus'),button=$('upload');
+ if(!file||!title||!key){status.textContent='Укажи название, выбери видео и введи ключ.';return}
+ if(file.size>1024*1024*1024){status.textContent='Файл больше 1 ГБ.';return}
+ button.disabled=true;status.textContent='Загрузка… не закрывай страницу.';
+ try{
+  const url='/api/v1/uploads?title='+encodeURIComponent(title)+'&description='+encodeURIComponent($('description').value);
+  const response=await fetch(url,{method:'POST',headers:{'X-VideoHub-Key':key,'Content-Type':file.type||'application/octet-stream'},body:file});
+  const body=await response.text();
+  if(!response.ok)throw new Error(body||('HTTP '+response.status));
+  status.textContent='Видео сохранено на телефоне.';
+  $('file').value='';$('title').value='';$('description').value='';
+  await loadVideos();
+ }catch(e){status.textContent='Ошибка: '+e.message}
+ finally{button.disabled=false}
+});
+loadVideos();
+</script></body></html>
