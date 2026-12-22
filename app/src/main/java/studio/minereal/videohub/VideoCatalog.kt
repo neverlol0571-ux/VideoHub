@@ -49,10 +49,12 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
         }
     }
 
+    fun delete(id: Long): Int = writableDatabase.delete("videos", "id = ?", arrayOf(id.toString()))
+
     fun listJson(): String {
         val items = JSONArray()
         readableDatabase.query("videos",
-            arrayOf("id", "title", "description", "created_at", "visibility", "mime_type", "size_bytes"),
+            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes"),
             null, null, null, null, "created_at DESC").use { cursor ->
             while (cursor.moveToNext()) {
                 items.put(JSONObject()
@@ -61,8 +63,8 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
                     .put("description", cursor.getString(2))
                     .put("created_at", cursor.getLong(3))
                     .put("visibility", cursor.getString(4))
-                    .put("mime_type", cursor.getString(5) ?: "")
-                    .put("size_bytes", cursor.getLong(6))
+                    .put("mime_type", cursor.getString(6) ?: "")
+                    .put("size_bytes", cursor.getLong(7))
                     .put("has_file", !cursor.isNull(5)))
             }
         }
