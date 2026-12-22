@@ -23,7 +23,7 @@ Local-first video platform for Android. The POCO phone is the host; the Android 
 ### Upload API (raw video body)
 
 The device-local admin key is shown in the Android server dashboard. Keep it private.
-The upload endpoint accepts a raw request body (not multipart), checks the key, media MIME type, title/description limits, declared size, a 1 GiB per-file ceiling and available disk space.
+The upload endpoint accepts a raw request body (not multipart), checks the key, media MIME type, title/description limits, declared size, a 1 GiB per-file ceiling and available disk space. The embedded web page now provides a file picker, upload progress message, catalogue refresh and HTML5 video playback.
 
 ```bash
 curl -X POST "http://127.0.0.1:8787/api/v1/uploads?title=Sample&description=Test" \
