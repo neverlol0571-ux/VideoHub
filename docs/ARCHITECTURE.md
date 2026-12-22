@@ -8,8 +8,10 @@ VideoHub Android app
   ├─ Compose operator dashboard
   ├─ Foreground ServerService
   │    └─ Ktor CIO :8787
-  │         ├─ /       web UI from assets
-  │         └─ /health health check
+  │         ├─ /                 web UI from assets
+  │         ├─ /health           health check
+  │         ├─ /api/v1/videos    SQLite metadata catalog
+  │         └─ /api/v1/uploads   key-protected raw upload
   └─ Public tunnel adapter (planned; verified state only)
        └─ public HTTPS URL
 ```
@@ -20,14 +22,16 @@ Never display a guessed or stale URL as online. Mark a URL active only after pro
 ## Roadmap
 1. Foundation: Android shell, foreground service, Ktor server, web landing page, dashboard and logs.
 2. Tunnel lifecycle: provider adapter, process supervision, URL parsing, health verification, reconnect/backoff and visible URL state. Cloudflare Quick Tunnels are the first candidate, pending Android ARM64 binary support and current provider terms.
-3. Media pipeline: resumable uploads, metadata, thumbnails, transcoding evaluation, storage quotas and cleanup.
+3. Media pipeline: key-protected raw uploads (initial implementation, 1 GiB per-file ceiling), metadata in SQLite and private app storage; next add resumable sessions, playback/streaming, thumbnails, transcoding evaluation and stronger quota management.
 4. Backend: SQLite metadata, channels, creator application/approval, publishing permissions, playlists, comments, likes and subscriptions.
 5. Viewer: responsive navigation, long-form player, Shorts, search, 3-day history expiry and baseline recommendations.
 6. Hardening: admin authentication, abuse prevention, backups, diagnostics and thermal safeguards.
 
 ## Security
 - Never expose admin controls publicly without authentication.
-- Validate upload names, MIME types and size on the server.
+- Upload endpoint requires a device-generated 256-bit admin key; never share it publicly.
+- Validate upload metadata, MIME types, declared size and available disk space on the server.
+- Store uploaded media in app-private storage using generated filenames, not user-supplied paths.
 - Store uploads outside executable asset paths.
 - Enforce disk-space and creator permission checks for every write.
 - Public viewer routes must not expose filesystem paths or admin APIs.
