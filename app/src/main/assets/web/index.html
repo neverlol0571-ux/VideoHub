@@ -48,7 +48,21 @@ async function loadVideos(){
   }
  }catch(e){root.textContent='Не удалось загрузить каталог: '+e.message}
 }
-$('upload').addEventListener('click',()=>{
+async function requestJson(url,options={}) {
+ const response=await fetch(url,options),body=await response.text();
+ if(!response.ok)throw new Error(body||('HTTP '+response.status));
+ return body?JSON.parse(body):{};
+}
+function sendChunk(url,key,offset,blob,onProgress) {
+ return new Promise((resolve,reject)=>{
+  const xhr=new XMLHttpRequest();xhr.open('PUT',url);xhr.setRequestHeader('X-VideoHub-Key',key);
+  xhr.setRequestHeader('Upload-Offset',String(offset));xhr.setRequestHeader('Content-Type','application/offset+octet-stream');
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded)};
+  xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve(JSON.parse(xhr.responseText)):reject(new Error(xhr.responseText||('HTTP '+xhr.status)));
+  xhr.onerror=()=>reject(new Error('Сеть временно недоступна'));xhr.send(blob);
+ });
+}
+$('upload').addEventListener('click',async()=>{
  const file=$('file').files[0],title=$('title').value.trim(),key=$('key').value;
  const status=$('uploadStatus'),button=$('upload'),progress=$('progress');
  if(!file||!title||!key){status.textContent='Укажи название, выбери видео и введи ключ.';return}
@@ -56,14 +70,40 @@ $('upload').addEventListener('click',()=>{
  const ext=file.name.split('.').pop().toLowerCase();
  const mime=file.type||({mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',mkv:'video/x-matroska'}[ext]||'');
  if(!mime){status.textContent='Не удалось определить формат файла.';return}
- button.disabled=true;progress.style.display='block';progress.value=0;status.textContent='Подготовка загрузки…';
- const url='/api/v1/uploads?title='+encodeURIComponent(title)+'&description='+encodeURIComponent($('description').value);
- const xhr=new XMLHttpRequest();xhr.open('POST',url);xhr.setRequestHeader('X-VideoHub-Key',key);xhr.setRequestHeader('Content-Type',mime);
- xhr.upload.onprogress=e=>{if(e.lengthComputable){const percent=Math.round(e.loaded/e.total*100);progress.value=percent;status.textContent='Загрузка: '+percent+'% · '+prettySize(e.loaded)+' / '+prettySize(e.total)}};
- xhr.onload=async()=>{button.disabled=false;if(xhr.status>=200&&xhr.status<300){progress.value=100;status.textContent='Видео сохранено на телефоне.';$('file').value='';$('title').value='';$('description').value='';await loadVideos()}else{status.textContent='Ошибка '+xhr.status+': '+(xhr.responseText||'загрузка не выполнена')}};
- xhr.onerror=()=>{button.disabled=false;status.textContent='Сетевая ошибка. Проверь соединение и состояние сервера.'};
- xhr.onabort=()=>{button.disabled=false;status.textContent='Загрузка отменена.'};
- xhr.send(file);
+ button.disabled=true;progress.style.display='block';progress.value=0;
+ const sessionKey='videohub-upload-'+file.name+'-'+file.size+'-'+file.lastModified;
+ try{
+  let sessionId=localStorage.getItem(sessionKey),offset=0;
+  if(sessionId){try{const state=await requestJson('/api/v1/uploads/resumable/'+sessionId,{headers:{'X-VideoHub-Key':key}});offset=state.offset||0}catch(e){sessionId=null;localStorage.removeItem(sessionKey)}}
+  if(!sessionId){
+   status.textContent='Создание сессии загрузки…';
+   const created=await requestJson('/api/v1/uploads/resumable?title='+encodeURIComponent(title)+'&description='+encodeURIComponent($('description').value)+'&mime='+encodeURIComponent(mime)+'&size='+file.size,{method:'POST',headers:{'X-VideoHub-Key':key}});
+   sessionId=created.upload_id;offset=created.offset||0;localStorage.setItem(sessionKey,sessionId);
+  }
+  const chunkSize=4*1024*1024;
+  while(offset<file.size){
+   const end=Math.min(offset+chunkSize,file.size),blob=file.slice(offset,end);
+   status.textContent='Загрузка: '+Math.round(offset/file.size*100)+'% · '+prettySize(offset)+' / '+prettySize(file.size);
+   let completed=false,lastError=null;
+   for(let attempt=0;attempt<4&&!completed;attempt++){
+    try{
+     const result=await sendChunk('/api/v1/uploads/resumable/'+sessionId,key,offset,blob,loaded=>{progress.value=Math.min(99,Math.round((offset+loaded)/file.size*100))});
+     offset=result.offset;completed=true;
+    }catch(error){
+     lastError=error;
+     const state=await requestJson('/api/v1/uploads/resumable/'+sessionId,{headers:{'X-VideoHub-Key':key}});
+     offset=state.offset||0;completed=offset>=end;
+     if(!completed)await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+    }
+   }
+   if(!completed)throw lastError||new Error('Не удалось отправить часть файла');
+  }
+  status.textContent='Проверка и сохранение файла…';
+  await requestJson('/api/v1/uploads/resumable/'+sessionId+'/complete',{method:'POST',headers:{'X-VideoHub-Key':key}});
+  localStorage.removeItem(sessionKey);progress.value=100;status.textContent='Видео сохранено на телефоне.';
+  $('file').value='';$('title').value='';$('description').value='';await loadVideos();
+ }catch(error){status.textContent='Загрузка прервана: '+error.message+'. Выбери тот же файл повторно — продолжим с сохранённого места.'}
+ finally{button.disabled=false}
 });
 loadVideos();
 </script></body></html>
