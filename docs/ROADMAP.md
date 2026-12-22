@@ -12,9 +12,10 @@
 - [x] SQLite metadata catalog
 - [x] List video metadata through GET /api/v1/videos
 - [x] Register metadata through POST /api/v1/videos
-- [ ] Upload media files with strict size and MIME checks
-- [ ] Resumable upload sessions and disk quota checks
-- [ ] Thumbnail generation and playback pipeline
+- [x] Key-protected raw video upload endpoint (up to 1 GiB per file)
+- [x] Private app storage with generated filenames and SQLite file metadata
+- [ ] Resumable upload sessions and stronger disk quota checks
+- [ ] Thumbnail generation and playback/streaming pipeline
 
 ## Milestone 3 — public access
 - [ ] Tunnel provider adapter and lifecycle supervision
