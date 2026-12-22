@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
-class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 2) {
+class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE videos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -17,7 +17,8 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
             visibility TEXT NOT NULL DEFAULT 'private',
             file_name TEXT,
             mime_type TEXT,
-            size_bytes INTEGER NOT NULL DEFAULT 0
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            thumbnail_file TEXT
         )""")
     }
 
@@ -26,6 +27,9 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
             db.execSQL("ALTER TABLE videos ADD COLUMN file_name TEXT")
             db.execSQL("ALTER TABLE videos ADD COLUMN mime_type TEXT")
             db.execSQL("ALTER TABLE videos ADD COLUMN size_bytes INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE videos ADD COLUMN thumbnail_file TEXT")
         }
     }
 
@@ -49,12 +53,25 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
         }
     }
 
+    fun setThumbnail(id: Long, fileName: String) {
+        writableDatabase.update("videos", ContentValues().apply { put("thumbnail_file", fileName) },
+            "id = ?", arrayOf(id.toString()))
+    }
+
+    fun thumbnailFile(id: Long): String? {
+        readableDatabase.query("videos", arrayOf("thumbnail_file"), "id = ?", arrayOf(id.toString()),
+            null, null, null).use { cursor ->
+            if (!cursor.moveToFirst() || cursor.isNull(0)) return null
+            return cursor.getString(0)
+        }
+    }
+
     fun delete(id: Long): Int = writableDatabase.delete("videos", "id = ?", arrayOf(id.toString()))
 
     fun listJson(): String {
         val items = JSONArray()
         readableDatabase.query("videos",
-            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes"),
+            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes", "thumbnail_file"),
             null, null, null, null, "created_at DESC").use { cursor ->
             while (cursor.moveToNext()) {
                 items.put(JSONObject()
@@ -65,7 +82,8 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
                     .put("visibility", cursor.getString(4))
                     .put("mime_type", cursor.getString(6) ?: "")
                     .put("size_bytes", cursor.getLong(7))
-                    .put("has_file", !cursor.isNull(5)))
+                    .put("has_file", !cursor.isNull(5))
+                    .put("has_thumbnail", !cursor.isNull(8)))
             }
         }
         return items.toString()
