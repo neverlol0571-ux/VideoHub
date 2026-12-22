@@ -18,7 +18,7 @@ h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}.muted{color:var(--muted);line-
 <input class="field" id="key" type="password" autocomplete="off" placeholder="Ключ загрузки администратора">
 <textarea class="field wide" id="description" maxlength="10000" rows="3" placeholder="Описание (до 10 000 символов)"></textarea>
 <input class="field wide" id="file" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska">
-<div class="wide"><button id="upload">Загрузить на телефон</button> <span class="status" id="uploadStatus" role="status"></span></div>
+<div class="wide"><button id="upload">Загрузить на телефон</button> <span class="status" id="uploadStatus" role="status"></span><progress id="progress" value="0" max="100" style="display:none;width:100%;margin-top:10px;accent-color:#b78cff"></progress></div>
 </div><small>MP4, WebM, MOV или MKV · максимум 1 ГБ на файл. Для загрузки нужен ключ из панели сервера.</small>
 </section>
 <nav class="chips"><span class="chip">Все видео</span><span class="chip">Длинные видео</span><span class="chip">Shorts — позже</span></nav>
@@ -44,22 +44,22 @@ async function loadVideos(){
   }
  }catch(e){root.textContent='Не удалось загрузить каталог: '+e.message}
 }
-$('upload').addEventListener('click',async()=>{
+$('upload').addEventListener('click',()=>{
  const file=$('file').files[0],title=$('title').value.trim(),key=$('key').value;
- const status=$('uploadStatus'),button=$('upload');
+ const status=$('uploadStatus'),button=$('upload'),progress=$('progress');
  if(!file||!title||!key){status.textContent='Укажи название, выбери видео и введи ключ.';return}
  if(file.size>1024*1024*1024){status.textContent='Файл больше 1 ГБ.';return}
- button.disabled=true;status.textContent='Загрузка… не закрывай страницу.';
- try{
-  const url='/api/v1/uploads?title='+encodeURIComponent(title)+'&description='+encodeURIComponent($('description').value);
-  const response=await fetch(url,{method:'POST',headers:{'X-VideoHub-Key':key,'Content-Type':file.type||'application/octet-stream'},body:file});
-  const body=await response.text();
-  if(!response.ok)throw new Error(body||('HTTP '+response.status));
-  status.textContent='Видео сохранено на телефоне.';
-  $('file').value='';$('title').value='';$('description').value='';
-  await loadVideos();
- }catch(e){status.textContent='Ошибка: '+e.message}
- finally{button.disabled=false}
+ const ext=file.name.split('.').pop().toLowerCase();
+ const mime=file.type||({mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',mkv:'video/x-matroska'}[ext]||'');
+ if(!mime){status.textContent='Не удалось определить формат файла.';return}
+ button.disabled=true;progress.style.display='block';progress.value=0;status.textContent='Подготовка загрузки…';
+ const url='/api/v1/uploads?title='+encodeURIComponent(title)+'&description='+encodeURIComponent($('description').value);
+ const xhr=new XMLHttpRequest();xhr.open('POST',url);xhr.setRequestHeader('X-VideoHub-Key',key);xhr.setRequestHeader('Content-Type',mime);
+ xhr.upload.onprogress=e=>{if(e.lengthComputable){const percent=Math.round(e.loaded/e.total*100);progress.value=percent;status.textContent='Загрузка: '+percent+'% · '+prettySize(e.loaded)+' / '+prettySize(e.total)}};
+ xhr.onload=async()=>{button.disabled=false;if(xhr.status>=200&&xhr.status<300){progress.value=100;status.textContent='Видео сохранено на телефоне.';$('file').value='';$('title').value='';$('description').value='';await loadVideos()}else{status.textContent='Ошибка '+xhr.status+': '+(xhr.responseText||'загрузка не выполнена')}};
+ xhr.onerror=()=>{button.disabled=false;status.textContent='Сетевая ошибка. Проверь соединение и состояние сервера.'};
+ xhr.onabort=()=>{button.disabled=false;status.textContent='Загрузка отменена.'};
+ xhr.send(file);
 });
 loadVideos();
 </script></body></html>
