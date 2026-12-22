@@ -51,8 +51,10 @@ object ResumableUploads {
         val target = File(folder, "$id.media")
         check(file.renameTo(target)) { "Could not finalize media file" }
         return try {
-            val videoId = VideoCatalog(context).insert(info.getString("title"), info.getString("description"),
+            val catalog = VideoCatalog(context)
+            val videoId = catalog.insert(info.getString("title"), info.getString("description"),
                 target.name, info.getString("mime"), target.length())
+            VideoThumbnails.create(context, target, videoId)?.let { catalog.setThumbnail(videoId, it) }
             metadata.delete()
             videoId
         } catch (error: Throwable) {
