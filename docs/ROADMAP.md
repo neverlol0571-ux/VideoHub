@@ -34,7 +34,8 @@
 - [ ] Creator analytics and moderation
 
 ## Reliability and security
-- [ ] Authenticated admin endpoints before public exposure
+- [x] Authenticate metadata creation and video deletion endpoints
+- [ ] Rate limiting and hardened public-access security review
 - [ ] Backups and restore
 - [ ] Thermal/storage monitoring and graceful shutdown
 - [ ] Device testing and verified release build
