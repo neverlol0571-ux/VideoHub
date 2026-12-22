@@ -11,6 +11,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.request.receiveChannel
+import io.ktor.server.request.queryParameters
 import io.ktor.utils.io.readAvailable
 import java.io.File
 import java.util.UUID
@@ -57,6 +58,10 @@ object ServerRuntime {
       return@post
      }
      val folder = File(app.filesDir, "videos").apply { mkdirs() }
+     if (folder.usableSpace < length + 16L * 1024L * 1024L) {
+      call.respond(HttpStatusCode.InsufficientStorage, "Not enough free storage")
+      return@post
+     }
      val id = UUID.randomUUID().toString()
      val temp = File(folder, "$id.part")
      val target = File(folder, "$id.media")
