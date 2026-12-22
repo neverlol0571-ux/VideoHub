@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
   modifier = Modifier.fillMaxSize(),
   factory = { context ->
    WebView(context).apply {
-    settings.javaScriptEnabled = false
+    settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
     webViewClient = WebViewClient()
     loadUrl("http://127.0.0.1:8787/")
