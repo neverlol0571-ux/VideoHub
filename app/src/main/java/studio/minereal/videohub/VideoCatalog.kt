@@ -40,6 +40,15 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
         return writableDatabase.insertOrThrow("videos", null, values)
     }
 
+    data class MediaFile(val fileName: String, val mimeType: String, val title: String)
+
+    fun mediaFile(id: Long): MediaFile? {
+        readableDatabase.query("videos", arrayOf("file_name", "mime_type", "title"), "id = ?", arrayOf(id.toString()), null, null, null).use { cursor ->
+            if (!cursor.moveToFirst() || cursor.isNull(0) || cursor.isNull(1)) return null
+            return MediaFile(cursor.getString(0), cursor.getString(1), cursor.getString(2))
+        }
+    }
+
     fun listJson(): String {
         val items = JSONArray()
         readableDatabase.query("videos",
