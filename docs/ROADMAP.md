@@ -14,11 +14,11 @@
 - [x] Register metadata through POST /api/v1/videos
 - [x] Key-protected raw video upload endpoint (up to 1 GiB per file)
 - [x] Private app storage with generated filenames and SQLite file metadata
-- [ ] Resumable upload sessions and stronger disk quota checks
+- [x] Persistent resumable upload sessions with server-side offset validation and 8 MiB chunk cap
 - [x] Basic file playback route and embedded HTML5 video cards
 - [x] Embedded upload form and catalogue refresh
-- [ ] Resumable upload sessions and upload progress reporting
-- [ ] Thumbnail generation, adaptive playback and streaming hardening
+- [x] Resumable browser upload in 4 MiB chunks with retry and progress reporting
+- [x] Automatic JPEG thumbnail generation and thumbnail API route\n- [ ] Adaptive playback and streaming hardening
 
 ## Milestone 3 — public access
 - [ ] Tunnel provider adapter and lifecycle supervision
