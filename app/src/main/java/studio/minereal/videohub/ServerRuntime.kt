@@ -13,6 +13,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
 import io.ktor.server.request.receiveChannel
 import io.ktor.utils.io.readAvailable
@@ -64,6 +65,66 @@ object ServerRuntime {
      }
      call.response.headers.append(HttpHeaders.ContentType, media.mimeType)
      call.respondFile(file)
+    }
+    post("/api/v1/uploads/resumable") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@post
+     }
+     try {
+      val title = call.request.queryParameters["title"]?.trim().orEmpty()
+      val description = call.request.queryParameters["description"]?.trim().orEmpty()
+      val mime = call.request.queryParameters["mime"]?.lowercase().orEmpty()
+      val total = call.request.queryParameters["size"]?.toLongOrNull() ?: -1L
+      val id = ResumableUploads.create(app, title, description, mime, total)
+      call.respondText(JSONObject().put("upload_id", id).put("offset", 0).toString(), ContentType.Application.Json, HttpStatusCode.Created)
+     } catch (error: Throwable) {
+      call.respond(HttpStatusCode.BadRequest, error.message ?: "Invalid upload")
+     }
+    }
+    get("/api/v1/uploads/resumable/{id}") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@get
+     }
+     try {
+      val id = call.parameters["id"] ?: error("Missing upload ID")
+      call.respondText(JSONObject().put("offset", ResumableUploads.offset(app, id)).toString(), ContentType.Application.Json)
+     } catch (error: Throwable) { call.respond(HttpStatusCode.NotFound, error.message ?: "Session not found") }
+    }
+    put("/api/v1/uploads/resumable/{id}") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@put
+     }
+     try {
+      val id = call.parameters["id"] ?: error("Missing upload ID")
+      val offset = call.request.headers["Upload-Offset"]?.toLongOrNull() ?: -1L
+      val length = call.request.headers["Content-Length"]?.toIntOrNull() ?: -1
+      if (offset < 0 || length !in 1..(8 * 1024 * 1024)) error("Invalid chunk size or offset")
+      val bytes = ByteArray(length)
+      val channel = call.receiveChannel()
+      var read = 0
+      while (read < length) {
+       val count = channel.readAvailable(bytes, read, length - read)
+       if (count < 0) break
+       if (count == 0) continue
+       read += count
+      }
+      if (read != length) error("Incomplete chunk")
+      val next = ResumableUploads.append(app, id, offset, bytes, read)
+      call.respondText(JSONObject().put("offset", next).toString(), ContentType.Application.Json)
+     } catch (error: Throwable) {
+      call.respond(HttpStatusCode.Conflict, error.message ?: "Chunk rejected")
+     }
+    }
+    post("/api/v1/uploads/resumable/{id}/complete") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@post
+     }
+     try {
+      val id = call.parameters["id"] ?: error("Missing upload ID")
+      val videoId = ResumableUploads.finish(app, id)
+      ServerLog.add("Возобновляемая загрузка завершена: видео $videoId")
+      call.respondText(JSONObject().put("id", videoId).put("status", "stored").toString(), ContentType.Application.Json, HttpStatusCode.Created)
+     } catch (error: Throwable) { call.respond(HttpStatusCode.BadRequest, error.message ?: "Upload incomplete") }
     }
     post("/api/v1/uploads") {
      if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
