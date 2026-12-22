@@ -18,6 +18,7 @@ Local-first video platform for Android. The POCO phone is the host; the Android 
 - Viewer: `http://127.0.0.1:8787/`
 - Health: `http://127.0.0.1:8787/health`
 - Video catalog: `GET http://127.0.0.1:8787/api/v1/videos`
+- Video playback: `GET /api/v1/videos/{id}/file`
 - Add metadata: `POST /api/v1/videos?title=...&description=...`
 
 ### Upload API (raw video body)
