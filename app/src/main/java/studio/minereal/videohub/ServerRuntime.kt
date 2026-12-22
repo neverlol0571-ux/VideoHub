@@ -10,6 +10,10 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import io.ktor.server.request.receiveChannel
+import io.ktor.utils.io.readAvailable
+import java.io.File
+import java.util.UUID
 import io.ktor.http.HttpStatusCode
 import org.json.JSONObject
 import java.net.Inet4Address
@@ -36,6 +40,50 @@ object ServerRuntime {
     }
     get("/api/v1/videos") {
      call.respondText(VideoCatalog(app).listJson(), ContentType.Application.Json)
+    }
+    post("/api/v1/uploads") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required")
+      return@post
+     }
+     val title = call.request.queryParameters["title"]?.trim().orEmpty()
+     val description = call.request.queryParameters["description"]?.trim().orEmpty()
+     val mime = call.request.headers["Content-Type"]?.substringBefore(";")?.lowercase().orEmpty()
+     val allowed = setOf("video/mp4", "video/webm", "video/quicktime", "video/x-matroska")
+     val length = call.request.headers["Content-Length"]?.toLongOrNull() ?: -1L
+     val maxBytes = 1024L * 1024L * 1024L
+     if (title.isBlank() || title.length > 100 || description.length > 10000 || mime !in allowed || length !in 1..maxBytes) {
+      call.respond(HttpStatusCode.BadRequest, "Invalid metadata, media type, or file size (max 1 GiB)")
+      return@post
+     }
+     val folder = File(app.filesDir, "videos").apply { mkdirs() }
+     val id = UUID.randomUUID().toString()
+     val temp = File(folder, "$id.part")
+     val target = File(folder, "$id.media")
+     try {
+      val channel = call.receiveChannel()
+      var written = 0L
+      temp.outputStream().buffered().use { output ->
+       val buffer = ByteArray(64 * 1024)
+       while (true) {
+        val count = channel.readAvailable(buffer, 0, buffer.size)
+        if (count == -1) break
+        if (count == 0) continue
+        written += count
+        if (written > maxBytes || written > length) throw IllegalArgumentException("Upload exceeds declared size")
+        output.write(buffer, 0, count)
+       }
+      }
+      if (written != length) throw IllegalArgumentException("Incomplete upload")
+      if (!temp.renameTo(target)) throw IllegalStateException("Could not finalize uploaded file")
+      val videoId = VideoCatalog(app).insert(title, description, target.name, mime, written)
+      call.respondText(JSONObject().put("id", videoId).put("size_bytes", written).put("status", "stored").toString(), ContentType.Application.Json, HttpStatusCode.Created)
+      ServerLog.add("Видео загружено: $title ($written bytes)")
+     } catch (error: Throwable) {
+      temp.delete(); target.delete()
+      ServerLog.add("Ошибка загрузки: " + (error.message ?: "unknown"))
+      if (!call.response.isCommitted) call.respond(HttpStatusCode.BadRequest, "Upload failed")
+     }
     }
     post("/api/v1/videos") {
      val title = call.request.queryParameters["title"]?.trim().orEmpty()
