@@ -46,6 +46,18 @@ object ServerRuntime {
     get("/api/v1/videos") {
      call.respondText(VideoCatalog(app).listJson(), ContentType.Application.Json)
     }
+    get("/api/v1/videos/{id}/thumbnail") {
+     val id = call.parameters["id"]?.toLongOrNull()
+     if (id == null || id <= 0L) { call.respond(HttpStatusCode.BadRequest, "Invalid video ID"); return@get }
+     val name = VideoCatalog(app).thumbnailFile(id)
+     if (name == null) { call.respond(HttpStatusCode.NotFound, "Thumbnail not found"); return@get }
+     val folder = File(app.filesDir, "thumbnails").canonicalFile
+     val file = File(folder, name).canonicalFile
+     if (!file.path.startsWith(folder.path + File.separator) || !file.isFile) {
+      call.respond(HttpStatusCode.NotFound, "Thumbnail unavailable"); return@get
+     }
+     call.respondFile(file)
+    }
     get("/api/v1/videos/{id}/file") {
      val id = call.parameters["id"]?.toLongOrNull()
      if (id == null || id <= 0L) {
@@ -165,7 +177,9 @@ object ServerRuntime {
       }
       if (written != length) throw IllegalArgumentException("Incomplete upload")
       if (!temp.renameTo(target)) throw IllegalStateException("Could not finalize uploaded file")
-      val videoId = VideoCatalog(app).insert(title, description, target.name, mime, written)
+      val catalog = VideoCatalog(app)
+      val videoId = catalog.insert(title, description, target.name, mime, written)
+      VideoThumbnails.create(app, target, videoId)?.let { catalog.setThumbnail(videoId, it) }
       call.respondText(JSONObject().put("id", videoId).put("size_bytes", written).put("status", "stored").toString(), ContentType.Application.Json, HttpStatusCode.Created)
       ServerLog.add("Видео загружено: $title ($written bytes)")
      } catch (error: Throwable) {
@@ -193,6 +207,11 @@ object ServerRuntime {
      val folder = File(app.filesDir, "videos").canonicalFile
      val file = File(folder, media.fileName).canonicalFile
      if (file.path.startsWith(folder.path + File.separator)) file.delete()
+     catalog.thumbnailFile(id)?.let { name ->
+      val thumbRoot = File(app.filesDir, "thumbnails").canonicalFile
+      val thumb = File(thumbRoot, name).canonicalFile
+      if (thumb.path.startsWith(thumbRoot.path + File.separator)) thumb.delete()
+     }
      catalog.delete(id)
      ServerLog.add("Видео удалено: $id")
      call.respond(HttpStatusCode.OK, """{"status":"deleted","id":$id}""")
