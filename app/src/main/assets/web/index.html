@@ -36,7 +36,9 @@ async function loadVideos(){
   if(!items.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Пока нет загруженных видео. Добавь первое через форму выше.';root.append(empty);return}
   for(const item of items){
    const card=document.createElement('article');card.className='tile';
-   if(item.has_file){const video=document.createElement('video');video.controls=true;video.preload='metadata';video.src='/api/v1/videos/'+item.id+'/file';card.append(video)}
+   if(item.has_thumbnail){const image=document.createElement('img');image.src='/api/v1/videos/'+item.id+'/thumbnail';image.alt='Обложка: '+item.title;image.loading='lazy';image.style.width='100%';image.style.aspectRatio='16/9';image.style.objectFit='cover';card.append(image)}
+   else if(item.has_file){const preview=document.createElement('div');preview.className='empty';preview.textContent='Видео';card.append(preview)}
+   if(item.has_file){const video=document.createElement('video');video.controls=true;video.preload='none';video.src='/api/v1/videos/'+item.id+'/file';card.append(video)}
    else{const placeholder=document.createElement('div');placeholder.className='empty';placeholder.textContent='Запись без видеофайла';card.append(placeholder)}
    const title=document.createElement('h3');title.textContent=item.title;card.append(title);
    const desc=document.createElement('p');desc.textContent=(item.description||'')+' · '+prettySize(item.size_bytes||0);card.append(desc);
