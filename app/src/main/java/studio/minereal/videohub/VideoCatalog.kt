@@ -67,6 +67,14 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
         }
     }
 
+    fun updateDetails(id: Long, title: String, description: String): Int {
+        val values = ContentValues().apply {
+            put("title", title)
+            put("description", description)
+        }
+        return writableDatabase.update("videos", values, "id = ?", arrayOf(id.toString()))
+    }
+
     fun setThumbnail(id: Long, fileName: String) {
         writableDatabase.update("videos", ContentValues().apply { put("thumbnail_file", fileName) },
             "id = ?", arrayOf(id.toString()))
