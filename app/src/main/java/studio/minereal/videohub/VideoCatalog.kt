@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
-class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 3) {
+class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE videos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,7 +18,11 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
             file_name TEXT,
             mime_type TEXT,
             size_bytes INTEGER NOT NULL DEFAULT 0,
-            thumbnail_file TEXT
+            thumbnail_file TEXT,
+            duration_ms INTEGER NOT NULL DEFAULT 0,
+            width INTEGER NOT NULL DEFAULT 0,
+            height INTEGER NOT NULL DEFAULT 0,
+            is_short INTEGER NOT NULL DEFAULT 0
         )""")
     }
 
@@ -31,15 +35,25 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
         if (oldVersion < 3) {
             db.execSQL("ALTER TABLE videos ADD COLUMN thumbnail_file TEXT")
         }
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE videos ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE videos ADD COLUMN width INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE videos ADD COLUMN height INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE videos ADD COLUMN is_short INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     fun add(title: String, description: String): Long = insert(title, description, null, null, 0L)
 
-    fun insert(title: String, description: String, fileName: String?, mimeType: String?, size: Long): Long {
+    fun insert(title: String, description: String, fileName: String?, mimeType: String?, size: Long, metadata: VideoMetadata.Info? = null): Long {
         val values = ContentValues().apply {
             put("title", title); put("description", description)
             put("created_at", System.currentTimeMillis())
             put("file_name", fileName); put("mime_type", mimeType); put("size_bytes", size)
+            put("duration_ms", metadata?.durationMs ?: 0L)
+            put("width", metadata?.width ?: 0)
+            put("height", metadata?.height ?: 0)
+            put("is_short", if (metadata?.isShort == true) 1 else 0)
         }
         return writableDatabase.insertOrThrow("videos", null, values)
     }
@@ -71,7 +85,7 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
     fun listJson(): String {
         val items = JSONArray()
         readableDatabase.query("videos",
-            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes", "thumbnail_file"),
+            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes", "thumbnail_file", "duration_ms", "width", "height", "is_short"),
             null, null, null, null, "created_at DESC").use { cursor ->
             while (cursor.moveToNext()) {
                 items.put(JSONObject()
@@ -83,7 +97,11 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
                     .put("mime_type", cursor.getString(6) ?: "")
                     .put("size_bytes", cursor.getLong(7))
                     .put("has_file", !cursor.isNull(5))
-                    .put("has_thumbnail", !cursor.isNull(8)))
+                    .put("has_thumbnail", !cursor.isNull(8))
+                    .put("duration_ms", cursor.getLong(9))
+                    .put("width", cursor.getInt(10))
+                    .put("height", cursor.getInt(11))
+                    .put("is_short", cursor.getInt(12) == 1))
             }
         }
         return items.toString()
