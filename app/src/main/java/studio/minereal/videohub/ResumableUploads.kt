@@ -13,13 +13,13 @@ object ResumableUploads {
     private fun meta(context: Context, id: String) = File(root(context), "$id.json")
     private fun part(context: Context, id: String) = File(root(context), "$id.part")
 
-    @Synchronized fun create(context: Context, title: String, description: String, mime: String, total: Long): String {
+    @Synchronized fun create(context: Context, title: String, description: String, mime: String, total: Long, category: String = "Другое"): String {
         require(title.isNotBlank() && title.length <= 100 && description.length <= 10000)
         require(mime in setOf("video/mp4", "video/webm", "video/quicktime", "video/x-matroska"))
         require(total in 1..MAX_BYTES)
         val id = UUID.randomUUID().toString()
         meta(context, id).writeText(JSONObject().put("title", title).put("description", description)
-            .put("mime", mime).put("total", total).put("created", System.currentTimeMillis()).toString())
+            .put("mime", mime).put("total", total).put("category", category).put("created", System.currentTimeMillis()).toString())
         part(context, id).createNewFile()
         return id
     }
