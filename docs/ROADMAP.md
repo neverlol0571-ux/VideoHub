@@ -8,36 +8,36 @@
 - [x] Server dashboard, local/LAN addresses and logs
 - [x] GitHub Actions debug APK workflow
 
-## Milestone 2 — local content foundation
-- [x] SQLite metadata catalog
-- [x] List video metadata through GET /api/v1/videos
-- [x] Register metadata through POST /api/v1/videos
-- [x] Key-protected raw video upload endpoint (up to 1 GiB per file)
-- [x] Private app storage with generated filenames and SQLite file metadata
-- [x] Persistent resumable upload sessions with server-side offset validation and 8 MiB chunk cap
-- [x] Basic file playback route and embedded HTML5 video cards
-- [x] Embedded upload form and catalogue refresh
-- [x] Resumable browser upload in 4 MiB chunks with retry and progress reporting
-- [x] Automatic JPEG thumbnail generation and thumbnail API route\n- [ ] Adaptive playback and streaming hardening
+## Milestone 2 — local media foundation
+- [x] SQLite metadata catalogue and JSON listing
+- [x] Key-protected direct upload (1 GiB per file)
+- [x] Persistent resumable uploads with offset validation
+- [x] Browser upload in 4 MiB chunks with retries and progress
+- [x] Private media storage with generated filenames
+- [x] JPEG thumbnail generation and thumbnail API
+- [x] HTTP byte-range playback support
+- [x] Duration and display-dimension extraction
+- [x] Automatic portrait Shorts classification
+- [x] Shorts and long-video catalogue filters
+- [ ] Custom poster upload and metadata editing
+- [ ] Adaptive renditions/transcoding evaluation
 
 ## Milestone 3 — public access
 - [ ] Tunnel provider adapter and lifecycle supervision
 - [ ] Parse URL, verify /health and display only live URLs
 - [ ] Reconnect/backoff, access controls and rate limits
+- [ ] Security review before public exposure
 
 ## Milestone 4 — platform features
-- [ ] Viewer and adaptive playback
-- [ ] Shorts and long-form video feeds
-- [ ] Channels, creator application and approval
+- [ ] Channels and creator application/approval
 - [ ] Subscriptions, likes, comments and playlists
 - [ ] Search, 3-day history and recommendations
 - [ ] Creator analytics and moderation
+- [ ] Notifications and scheduled publishing
 
-## Reliability and security
-- [x] Authenticate metadata creation and video deletion endpoints
-- [ ] Rate limiting and hardened public-access security review
+## Reliability
 - [ ] Backups and restore
-- [ ] Thermal/storage monitoring and graceful shutdown
+- [ ] Storage/thermal monitoring and graceful shutdown
 - [ ] Device testing and verified release build
 
-The phone is the origin server. It must remain powered, online and allowed to run the foreground service for the public site to be reachable.
+The phone is the origin server. It must remain powered, online and allowed to run the foreground service for the site to be reachable.
