@@ -10,8 +10,9 @@ VideoHub Android app
   │    └─ Ktor CIO :8787
   │         ├─ /                 web UI from assets
   │         ├─ /health           health check
-  │         ├─ /api/v1/videos    SQLite metadata catalog
-  │         └─ /api/v1/uploads   key-protected raw upload
+  │         ├─ /api/v1/videos    SQLite metadata catalog + range-enabled media
+  │         ├─ /api/v1/videos/{id}/thumbnail  JPEG poster
+  │         └─ /api/v1/uploads   key-protected direct + resumable upload
   └─ Public tunnel adapter (planned; verified state only)
        └─ public HTTPS URL
 ```
