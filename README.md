@@ -13,6 +13,7 @@ Local-first video platform for Android. The Android app manages the on-device se
 - Authenticated title/description editing, category assignment and video deletion
 - Catalogue search across titles, descriptions and categories, plus category filters
 - Local creator channel profile with editable name/description and stable handle
+- Public creator application form and admin-key-protected approval/rejection queue
 - Video-to-channel ownership field with migration for existing catalogue entries
 - HTTP byte-range support for seeking and partial playback
 - GitHub Actions debug APK workflow
