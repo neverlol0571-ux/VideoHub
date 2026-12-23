@@ -35,7 +35,8 @@
 - [x] Initial local creator channel profile and public read API
 - [x] Associate uploaded videos with the owner channel
 - [ ] Multiple creator channels and channel-specific video pages
-- [ ] Creator application and owner approval workflow
+- [x] Creator application form and owner approval/rejection queue (local application records only)
+- [ ] Approved creator authentication and individual upload permissions
 - [ ] Subscriptions, likes, comments and playlists
 - [ ] Search, 3-day history and recommendations
 - [ ] Creator analytics and moderation
