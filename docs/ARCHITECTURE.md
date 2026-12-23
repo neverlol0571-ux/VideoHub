@@ -30,11 +30,15 @@ On upload completion, Android's MediaMetadataRetriever attempts to extract durat
 
 ## Categories and catalogue search
 
-SQLite schema version 5 stores a category for each video. Existing records migrate to the default category without deleting media. Upload sessions persist the selected category and apply it when the upload is finalized. The catalogue API returns category metadata; the web UI filters by category and searches title, description and category text.
+SQLite schema version 6 stores video categories, channel ownership and a local creator-channel profile. Existing records migrate to the default owner channel without deleting media. Existing records migrate to the default category without deleting media. Upload sessions persist the selected category and apply it when the upload is finalized. The catalogue API returns category metadata; the web UI filters by category and searches title, description and category text.
 
 ## Editing and posters
 
 The catalogue update endpoint validates title (1–100 characters) and description (up to 10,000 characters) and requires the device admin key. Custom poster uploads accept JPEG, PNG and WebP up to 5 MiB, decode and resize the image, then store a JPEG in app-private thumbnail storage. The existing poster route serves the generated or custom poster.
+
+## Creator channel foundation
+
+The initial channel directory is local to the device and creates the owner channel with the stable handle `@minerealstudio`. The profile name and description can be updated through the admin-key-protected owner endpoint. Newly uploaded videos are assigned to this channel; older catalogue entries are attached during the migration/default-channel initialization. Public read endpoints expose channel metadata, but multi-creator identity, applications, approval, subscriptions and channel-specific public pages are not implemented yet.
 
 ## Playback
 
