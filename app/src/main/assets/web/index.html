@@ -32,7 +32,7 @@ function prettyDuration(ms){if(!ms)return 'Длительность неизве
 let currentFilter='all',currentCategory='all';
 $('search').addEventListener('input',()=>loadVideos());
 $('categoryFilter').addEventListener('change',()=>{currentCategory=$('categoryFilter').value;loadVideos()});
-$('search').addEventListener('input',()=>loadVideos());
+
 document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{currentFilter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.style.outline=x===button?'2px solid #ff8b45':'none');loadVideos()}));
 async function loadVideos(){
  const root=$('videos');
