@@ -113,14 +113,13 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val name: String
-            val handle: String
-            db.query("creator_applications", arrayOf("display_name", "requested_handle", "status"),
+            val applicant = db.query("creator_applications", arrayOf("display_name", "requested_handle", "status"),
                 "id = ?", arrayOf(id.toString()), null, null, null).use { cursor ->
-                if (!cursor.moveToFirst() || cursor.getString(2) != "pending") return false
-                name = cursor.getString(0)
-                handle = cursor.getString(1)
-            }
+                if (!cursor.moveToFirst() || cursor.getString(2) != "pending") null
+                else Pair(cursor.getString(0), cursor.getString(1))
+            } ?: return false
+            val name = applicant.first
+            val handle = applicant.second
             if (approve) {
                 db.insertOrThrow("channels", null, ContentValues().apply {
                     put("handle", handle)
