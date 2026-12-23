@@ -52,6 +52,29 @@ object ServerRuntime {
     get("/health") {
      call.respondText("""{"status":"ok","service":"videohub-local","version":"0.2.0"}""", ContentType.Application.Json)
     }
+    get("/api/v1/channels") {
+     call.respondText(VideoCatalog(app).channelsJson(), ContentType.Application.Json)
+    }
+    get("/api/v1/channels/{id}") {
+     val id = call.parameters["id"]?.toLongOrNull()
+     if (id == null || id <= 0L) { call.respond(HttpStatusCode.BadRequest, "Invalid channel ID"); return@get }
+     val channel = VideoCatalog(app).channelJson(id)
+     if (channel == null) call.respond(HttpStatusCode.NotFound, "Channel not found")
+     else call.respondText(channel, ContentType.Application.Json)
+    }
+    put("/api/v1/channels/me") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@put
+     }
+     val name = call.request.queryParameters["display_name"]?.trim().orEmpty()
+     val description = call.request.queryParameters["description"]?.trim().orEmpty()
+     if (name.isBlank() || name.length > 60 || description.length > 2000) {
+      call.respond(HttpStatusCode.BadRequest, "Channel name must be 1-60 characters; description max 2000"); return@put
+     }
+     VideoCatalog(app).updateDefaultChannel(name, description)
+     ServerLog.add("Профиль канала обновлён")
+     call.respondText(JSONObject().put("status", "updated").toString(), ContentType.Application.Json)
+    }
     get("/api/v1/videos") {
      call.respondText(VideoCatalog(app).listJson(), ContentType.Application.Json)
     }
