@@ -16,7 +16,8 @@
 - [x] Private media storage with generated filenames
 - [x] JPEG thumbnail generation and thumbnail API
 - [x] Authenticated custom poster upload (JPEG/PNG/WebP, 5 MiB)
-- [x] Authenticated title and description editing
+- [x] Authenticated title, description and category editing
+- [x] Catalogue search and category filters
 - [x] Authenticated video deletion
 - [x] HTTP byte-range playback support
 - [x] Duration and display-dimension extraction
