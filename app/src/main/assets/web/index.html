@@ -21,25 +21,32 @@ h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}.muted{color:var(--muted);line-
 <div class="wide"><button id="upload">Загрузить на телефон</button> <span class="status" id="uploadStatus" role="status"></span><progress id="progress" value="0" max="100" style="display:none;width:100%;margin-top:10px;accent-color:#b78cff"></progress></div>
 </div><small>MP4, WebM, MOV или MKV · максимум 1 ГБ на файл. Для загрузки нужен ключ из панели сервера.</small>
 </section>
-<nav class="chips"><span class="chip">Все видео</span><span class="chip">Длинные видео</span><span class="chip">Shorts — позже</span></nav>
+<nav class="chips"><button class="chip" data-filter="all">Все видео</button><button class="chip" data-filter="long">Длинные видео</button><button class="chip" data-filter="shorts">Shorts</button></nav>
 <section><h2>Моя видеотека</h2><div class="grid" id="videos"><div class="empty">Загрузка каталога…</div></div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 function prettySize(n){if(n<1024*1024)return (n/1024).toFixed(0)+' КБ';return (n/1024/1024).toFixed(1)+' МБ'}
+function prettyDuration(ms){if(!ms)return 'Длительность неизвестна';const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return h?`${h}:${String(m%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${m}:${String(s%60).padStart(2,'0')}`}
+let currentFilter='all';
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{currentFilter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.style.outline=x===button?'2px solid #ff8b45':'none');loadVideos()}));
 async function loadVideos(){
  const root=$('videos');
  try{
   const response=await fetch('/api/v1/videos');
   if(!response.ok)throw new Error('HTTP '+response.status);
-  const items=await response.json();root.replaceChildren();
+  let items=await response.json();root.replaceChildren();
+  if(currentFilter==='shorts')items=items.filter(item=>item.is_short);
+  if(currentFilter==='long')items=items.filter(item=>!item.is_short);
   if(!items.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Пока нет загруженных видео. Добавь первое через форму выше.';root.append(empty);return}
   for(const item of items){
    const card=document.createElement('article');card.className='tile';
    if(item.has_file){const video=document.createElement('video');video.controls=true;video.preload='none';video.src='/api/v1/videos/'+item.id+'/file';if(item.has_thumbnail)video.poster='/api/v1/videos/'+item.id+'/thumbnail';card.append(video)}
    else{const preview=document.createElement('div');preview.className='empty';preview.textContent='Запись без видеофайла';card.append(preview)}
    const title=document.createElement('h3');title.textContent=item.title;card.append(title);
-   const desc=document.createElement('p');desc.textContent=(item.description||'')+' · '+prettySize(item.size_bytes||0);card.append(desc);
+   const desc=document.createElement('p');const dimensions=item.width&&item.height?`${item.width}×${item.height}`:'Разрешение неизвестно';
+   const type=item.is_short?'Shorts':'Видео';
+   desc.textContent=[item.description||'',type,prettyDuration(item.duration_ms||0),dimensions,prettySize(item.size_bytes||0)].filter(Boolean).join(' · ');card.append(desc);
    const actions=document.createElement('div');actions.style.padding='0 14px 14px';
    const remove=document.createElement('button');remove.textContent='Удалить';remove.style.background='#482331';remove.style.color='#ffdce5';
    remove.addEventListener('click',async()=>{const key=$('key').value;if(!key){$('uploadStatus').textContent='Введи ключ администратора для удаления.';return}if(!confirm('Удалить это видео с телефона?'))return;remove.disabled=true;try{const response=await fetch('/api/v1/videos/'+item.id,{method:'DELETE',headers:{'X-VideoHub-Key':key}});if(!response.ok)throw new Error(await response.text());await loadVideos()}catch(e){$('uploadStatus').textContent='Не удалось удалить: '+e.message;remove.disabled=false}});
