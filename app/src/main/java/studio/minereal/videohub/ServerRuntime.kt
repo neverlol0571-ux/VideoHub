@@ -1,6 +1,8 @@
 package studio.minereal.videohub
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import io.ktor.http.ContentType
 import io.ktor.server.cio.CIO
 import io.ktor.server.application.install
@@ -189,6 +191,86 @@ object ServerRuntime {
       temp.delete(); target.delete()
       ServerLog.add("Ошибка загрузки: " + (error.message ?: "unknown"))
       if (!call.response.isCommitted) call.respond(HttpStatusCode.BadRequest, "Upload failed")
+     }
+    }
+    put("/api/v1/videos/{id}") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@put
+     }
+     val id = call.parameters["id"]?.toLongOrNull()
+     if (id == null || id <= 0L) { call.respond(HttpStatusCode.BadRequest, "Invalid video ID"); return@put }
+     val title = call.request.queryParameters["title"]?.trim().orEmpty()
+     val description = call.request.queryParameters["description"]?.trim().orEmpty()
+     if (title.isBlank() || title.length > 100 || description.length > 10000) {
+      call.respond(HttpStatusCode.BadRequest, "Title must be 1-100 characters; description max 10000"); return@put
+     }
+     val catalog = VideoCatalog(app)
+     if (catalog.mediaFile(id) == null) { call.respond(HttpStatusCode.NotFound, "Video not found"); return@put }
+     catalog.updateDetails(id, title, description)
+     ServerLog.add("Данные видео обновлены: $id")
+     call.respondText(JSONObject().put("status", "updated").put("id", id).toString(), ContentType.Application.Json)
+    }
+    post("/api/v1/videos/{id}/thumbnail") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@post
+     }
+     val id = call.parameters["id"]?.toLongOrNull()
+     if (id == null || id <= 0L) { call.respond(HttpStatusCode.BadRequest, "Invalid video ID"); return@post }
+     val catalog = VideoCatalog(app)
+     if (catalog.mediaFile(id) == null) { call.respond(HttpStatusCode.NotFound, "Video not found"); return@post }
+     val mime = call.request.headers[HttpHeaders.ContentType]?.substringBefore(";")?.lowercase()
+     if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
+      call.respond(HttpStatusCode.UnsupportedMediaType, "Use JPEG, PNG, or WebP"); return@post
+     }
+     val length = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull() ?: -1L
+     if (length !in 1..(5L * 1024L * 1024L)) {
+      call.respond(HttpStatusCode.BadRequest, "Image must be between 1 byte and 5 MiB"); return@post
+     }
+     val folder = File(app.filesDir, "thumbnails").apply { mkdirs() }
+     val temp = File(folder, "$id-custom.part")
+     val target = File(folder, "$id-custom.jpg")
+     try {
+      val channel = call.receiveChannel()
+      var written = 0L
+      temp.outputStream().buffered().use { output ->
+       val buffer = ByteArray(16 * 1024)
+       while (true) {
+        val count = channel.readAvailable(buffer, 0, buffer.size)
+        if (count < 0) break
+        if (count == 0) continue
+        written += count
+        if (written > 5L * 1024L * 1024L || written > length) error("Image exceeds declared size")
+        output.write(buffer, 0, count)
+       }
+      }
+      if (written != length) error("Incomplete image upload")
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeFile(temp.absolutePath, bounds)
+      if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("Unsupported or damaged image")
+      var sample = 1
+      while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
+      val options = BitmapFactory.Options().apply { inSampleSize = sample }
+      val decoded = BitmapFactory.decodeFile(temp.absolutePath, options) ?: error("Could not decode image")
+      val scale = minOf(1f, 1280f / maxOf(decoded.width, decoded.height))
+      val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+      target.outputStream().buffered().use { output ->
+       if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 86, output)) error("Could not encode thumbnail")
+      }
+      if (bitmap !== decoded) bitmap.recycle()
+      decoded.recycle()
+      temp.delete()
+      val old = catalog.thumbnailFile(id)
+      catalog.setThumbnail(id, target.name)
+      if (old != null && old != target.name) {
+       val oldFile = File(folder, old).canonicalFile
+       if (oldFile.parentFile == folder.canonicalFile) oldFile.delete()
+      }
+      ServerLog.add("Обложка обновлена: видео $id")
+      call.respondText(JSONObject().put("status", "thumbnail_updated").put("id", id).toString(), ContentType.Application.Json)
+     } catch (error: Throwable) {
+      temp.delete(); target.delete()
+      ServerLog.add("Ошибка обложки $id: " + (error.message ?: "unknown"))
+      call.respond(HttpStatusCode.BadRequest, error.message ?: "Thumbnail upload failed")
      }
     }
     delete("/api/v1/videos/{id}") {
