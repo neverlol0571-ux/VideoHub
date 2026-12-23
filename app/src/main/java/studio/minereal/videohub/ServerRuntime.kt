@@ -3,6 +3,7 @@ package studio.minereal.videohub
 import android.content.Context
 import io.ktor.http.ContentType
 import io.ktor.server.cio.CIO
+import io.ktor.server.application.install
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.embeddedServer
