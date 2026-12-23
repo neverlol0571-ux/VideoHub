@@ -23,4 +23,5 @@ dependencies {
  debugImplementation("androidx.compose.ui:ui-tooling")
  implementation("io.ktor:ktor-server-core-jvm:3.0.3")
  implementation("io.ktor:ktor-server-cio-jvm:3.0.3")
+ implementation("io.ktor:ktor-server-partial-content-jvm:3.0.3")
 }
