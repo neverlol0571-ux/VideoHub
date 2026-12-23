@@ -14,6 +14,8 @@ VideoHub Android app
   │         ├─ /api/v1/videos            SQLite catalogue
   │         ├─ /api/v1/videos/{id}/file  byte-range media playback
   │         ├─ /api/v1/videos/{id}/thumbnail
+  │         ├─ PUT /api/v1/videos/{id}   authenticated metadata editing
+  │         ├─ POST /api/v1/videos/{id}/thumbnail authenticated poster update
   │         └─ /api/v1/uploads           authenticated direct/resumable upload
   └─ Public tunnel adapter (planned; verified state only)
        └─ public HTTPS URL
@@ -22,6 +24,10 @@ VideoHub Android app
 ## Media metadata and classification
 
 On upload completion, Android's MediaMetadataRetriever attempts to extract duration, encoded dimensions and rotation. Rotation is applied to the stored display dimensions. A portrait video (height/width >= 1.2) with duration <= 180 seconds is marked as a Short. Missing or unsupported metadata is stored as zero/false and does not prevent the media file from being saved.
+
+## Editing and posters
+
+The catalogue update endpoint validates title (1–100 characters) and description (up to 10,000 characters) and requires the device admin key. Custom poster uploads accept JPEG, PNG and WebP up to 5 MiB, decode and resize the image, then store a JPEG in app-private thumbnail storage. The existing poster route serves the generated or custom poster.
 
 ## Playback
 
@@ -33,7 +39,7 @@ Never display a guessed or stale URL as online. Mark a URL active only after pro
 
 ## Security
 
-- Upload and delete operations require a device-generated 256-bit admin key.
+- Upload, edit, poster update and delete operations require a device-generated 256-bit admin key.
 - Validate upload metadata, MIME types, declared size and available disk space.
 - Store uploaded media in app-private storage using generated filenames.
 - Never expose admin controls publicly without authentication and rate limiting.
