@@ -25,6 +25,10 @@ VideoHub Android app
 
 On upload completion, Android's MediaMetadataRetriever attempts to extract duration, encoded dimensions and rotation. Rotation is applied to the stored display dimensions. A portrait video (height/width >= 1.2) with duration <= 180 seconds is marked as a Short. Missing or unsupported metadata is stored as zero/false and does not prevent the media file from being saved.
 
+## Categories and catalogue search
+
+SQLite schema version 5 stores a category for each video. Existing records migrate to the default category without deleting media. Upload sessions persist the selected category and apply it when the upload is finalized. The catalogue API returns category metadata; the web UI filters by category and searches title, description and category text.
+
 ## Editing and posters
 
 The catalogue update endpoint validates title (1–100 characters) and description (up to 10,000 characters) and requires the device admin key. Custom poster uploads accept JPEG, PNG and WebP up to 5 MiB, decode and resize the image, then store a JPEG in app-private thumbnail storage. The existing poster route serves the generated or custom poster.
