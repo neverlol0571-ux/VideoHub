@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
-class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 4) {
+class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE videos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -22,7 +22,8 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
             duration_ms INTEGER NOT NULL DEFAULT 0,
             width INTEGER NOT NULL DEFAULT 0,
             height INTEGER NOT NULL DEFAULT 0,
-            is_short INTEGER NOT NULL DEFAULT 0
+            is_short INTEGER NOT NULL DEFAULT 0,
+            category TEXT NOT NULL DEFAULT 'Другое'
         )""")
     }
 
@@ -40,6 +41,9 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
             db.execSQL("ALTER TABLE videos ADD COLUMN width INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE videos ADD COLUMN height INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE videos ADD COLUMN is_short INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE videos ADD COLUMN category TEXT NOT NULL DEFAULT 'Другое'")
         }
     }
 
@@ -67,10 +71,11 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
         }
     }
 
-    fun updateDetails(id: Long, title: String, description: String): Int {
+    fun updateDetails(id: Long, title: String, description: String, category: String): Int {
         val values = ContentValues().apply {
             put("title", title)
             put("description", description)
+            put("category", category)
         }
         return writableDatabase.update("videos", values, "id = ?", arrayOf(id.toString()))
     }
@@ -93,7 +98,7 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
     fun listJson(): String {
         val items = JSONArray()
         readableDatabase.query("videos",
-            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes", "thumbnail_file", "duration_ms", "width", "height", "is_short"),
+            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes", "thumbnail_file", "duration_ms", "width", "height", "is_short", "category"),
             null, null, null, null, "created_at DESC").use { cursor ->
             while (cursor.moveToNext()) {
                 items.put(JSONObject()
@@ -109,7 +114,8 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
                     .put("duration_ms", cursor.getLong(9))
                     .put("width", cursor.getInt(10))
                     .put("height", cursor.getInt(11))
-                    .put("is_short", cursor.getInt(12) == 1))
+                     .put("is_short", cursor.getInt(12) == 1)
+                    .put("category", cursor.getString(13)))
             }
         }
         return items.toString()
