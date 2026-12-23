@@ -181,7 +181,7 @@ object ServerRuntime {
       if (written != length) throw IllegalArgumentException("Incomplete upload")
       if (!temp.renameTo(target)) throw IllegalStateException("Could not finalize uploaded file")
       val catalog = VideoCatalog(app)
-      val videoId = catalog.insert(title, description, target.name, mime, written)
+      val videoId = catalog.insert(title, description, target.name, mime, written, VideoMetadata.inspect(target))
       VideoThumbnails.create(app, target, videoId)?.let { catalog.setThumbnail(videoId, it) }
       call.respondText(JSONObject().put("id", videoId).put("size_bytes", written).put("status", "stored").toString(), ContentType.Application.Json, HttpStatusCode.Created)
       ServerLog.add("Видео загружено: $title ($written bytes)")
