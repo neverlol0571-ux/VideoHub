@@ -12,6 +12,17 @@ h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}.muted{color:var(--muted);line-
 </style></head><body>
 <header><div class="brand">VIDEOHUB</div><input class="search" id="search" type="search" placeholder="Поиск по названию и описанию…" aria-label="Поиск видео"></header>
 <main><section class="hero"><h1>Твоя видеоплатформа</h1><p class="muted">Загружай видео на телефон и смотри их в собственной локальной видеотеке. Сервер хранит файлы в приватной памяти приложения.</p></section>
+<section class="panel" id="channelPanel">
+<h2>Канал автора</h2>
+<p class="muted" id="channelHandle">Загрузка профиля канала…</p>
+<div class="formgrid">
+<input class="field" id="channelName" maxlength="60" placeholder="Название канала">
+<input class="field" id="channelKey" type="password" autocomplete="off" placeholder="Ключ администратора">
+<textarea class="field wide" id="channelDescription" maxlength="2000" rows="3" placeholder="Описание канала (до 2000 символов)"></textarea>
+<div class="wide"><button id="saveChannel">Сохранить профиль</button> <span class="status" id="channelStatus" role="status"></span></div>
+</div>
+<small>Пока доступен основной локальный канал MineReal_Studio. Новые авторы и публичные подписки появятся после внедрения системы аккаунтов и заявок.</small>
+</section>
 <section class="panel"><h2>Загрузить видео</h2>
 <div class="formgrid">
 <input class="field" id="title" maxlength="100" placeholder="Название видео (до 100 символов)">
@@ -27,6 +38,27 @@ h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}.muted{color:var(--muted);line-
 </main>
 <script>
 const $=id=>document.getElementById(id);
+async function loadChannel(){
+ try{
+  const channels=await requestJson('/api/v1/channels');
+  const channel=channels[0];
+  if(!channel){$('channelHandle').textContent='Канал пока не создан.';return}
+  $('channelName').value=channel.display_name||'';
+  $('channelDescription').value=channel.description||'';
+  $('channelHandle').textContent='@'+channel.handle+' · ID '+channel.id;
+ }catch(error){$('channelHandle').textContent='Не удалось загрузить канал: '+error.message}
+}
+$('saveChannel').addEventListener('click',async()=>{
+ const key=$('channelKey').value.trim(),name=$('channelName').value.trim(),description=$('channelDescription').value;
+ if(!key){$('channelStatus').textContent='Введи ключ администратора.';return}
+ const button=$('saveChannel');button.disabled=true;
+ try{
+  await requestJson('/api/v1/channels/me?display_name='+encodeURIComponent(name)+'&description='+encodeURIComponent(description),{method:'PUT',headers:{'X-VideoHub-Key':key}});
+  $('channelStatus').textContent='Профиль канала сохранён.';
+  await loadChannel();
+ }catch(error){$('channelStatus').textContent='Не удалось сохранить: '+error.message}
+ finally{button.disabled=false}
+});
 function prettySize(n){if(n<1024*1024)return (n/1024).toFixed(0)+' КБ';return (n/1024/1024).toFixed(1)+' МБ'}
 function prettyDuration(ms){if(!ms)return 'Длительность неизвестна';const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return h?`${h}:${String(m%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${m}:${String(s%60).padStart(2,'0')}`}
 let currentFilter='all',currentCategory='all';
@@ -147,5 +179,5 @@ $('upload').addEventListener('click',async()=>{
  }catch(error){status.textContent='Загрузка прервана: '+error.message+'. Выбери тот же файл повторно — продолжим с сохранённого места.'}
  finally{button.disabled=false}
 });
-loadVideos();
+loadChannel();loadVideos();
 </script></body></html>
