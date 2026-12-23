@@ -33,6 +33,14 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
             description TEXT NOT NULL DEFAULT '',
             created_at INTEGER NOT NULL
         )""")
+        db.execSQL("""CREATE TABLE creator_applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            display_name TEXT NOT NULL,
+            requested_handle TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at INTEGER NOT NULL
+        )""")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -77,6 +85,9 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
 
     fun submitCreatorApplication(displayName: String, handle: String, reason: String): Long {
         val db = writableDatabase
+        db.rawQuery("SELECT COUNT(*) FROM creator_applications WHERE status = 'pending'", null).use {
+            require(it.moveToFirst() && it.getInt(0) < 100) { "Очередь заявок временно заполнена" }
+        }
         db.query("creator_applications", arrayOf("id"), "requested_handle = ? AND status = 'pending'", arrayOf(handle), null, null, null).use {
             require(!it.moveToFirst()) { "Для этого адреса уже есть ожидающая заявка" }
         }
