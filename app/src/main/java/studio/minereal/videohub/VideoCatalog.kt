@@ -49,7 +49,7 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
 
     fun add(title: String, description: String): Long = insert(title, description, null, null, 0L)
 
-    fun insert(title: String, description: String, fileName: String?, mimeType: String?, size: Long, metadata: VideoMetadata.Info? = null): Long {
+    fun insert(title: String, description: String, fileName: String?, mimeType: String?, size: Long, metadata: VideoMetadata.Info? = null, category: String = "Другое"): Long {
         val values = ContentValues().apply {
             put("title", title); put("description", description)
             put("created_at", System.currentTimeMillis())
@@ -58,6 +58,7 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
             put("width", metadata?.width ?: 0)
             put("height", metadata?.height ?: 0)
             put("is_short", if (metadata?.isShort == true) 1 else 0)
+            put("category", category)
         }
         return writableDatabase.insertOrThrow("videos", null, values)
     }
