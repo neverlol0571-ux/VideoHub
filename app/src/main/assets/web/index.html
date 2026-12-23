@@ -22,7 +22,7 @@ h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}.muted{color:var(--muted);line-
 <div class="wide"><button id="upload">Загрузить на телефон</button> <span class="status" id="uploadStatus" role="status"></span><progress id="progress" value="0" max="100" style="display:none;width:100%;margin-top:10px;accent-color:#b78cff"></progress></div>
 </div><small>MP4, WebM, MOV или MKV · максимум 1 ГБ на файл. Для загрузки нужен ключ из панели сервера.</small>
 </section>
-<nav class="chips"><button class="chip" data-filter="all">Все видео</button><button class="chip" data-filter="long">Длинные видео</button><button class="chip" data-filter="shorts">Shorts</button></nav>
+<nav class="chips"><button class="chip" data-filter="all">Все видео</button><button class="chip" data-filter="long">Длинные видео</button><button class="chip" data-filter="shorts">Shorts</button><select class="field" id="categoryFilter" style="width:auto;min-width:150px"><option value="all">Все категории</option><option>Игры</option><option>Технологии</option><option>Обучение</option><option>Развлечения</option><option>Музыка</option><option>Спорт</option><option>Новости</option><option>Другое</option></select></nav>
 <section><h2>Моя видеотека</h2><div class="grid" id="videos"><div class="empty">Загрузка каталога…</div></div></section>
 </main>
 <script>
@@ -31,6 +31,7 @@ function prettySize(n){if(n<1024*1024)return (n/1024).toFixed(0)+' КБ';return 
 function prettyDuration(ms){if(!ms)return 'Длительность неизвестна';const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return h?`${h}:${String(m%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${m}:${String(s%60).padStart(2,'0')}`}
 let currentFilter='all',currentCategory='all';
 $('search').addEventListener('input',()=>loadVideos());
+$('categoryFilter').addEventListener('change',()=>{currentCategory=$('categoryFilter').value;loadVideos()});
 $('search').addEventListener('input',()=>loadVideos());
 document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{currentFilter=button.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.style.outline=x===button?'2px solid #ff8b45':'none');loadVideos()}));
 async function loadVideos(){
