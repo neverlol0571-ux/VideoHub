@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
-class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 6) {
+class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 7) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE videos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -62,6 +62,80 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
                 description TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL
             )""")
+        }
+        if (oldVersion < 7) {
+            db.execSQL("""CREATE TABLE creator_applications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                display_name TEXT NOT NULL,
+                requested_handle TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at INTEGER NOT NULL
+            )""")
+        }
+    }
+
+    fun submitCreatorApplication(displayName: String, handle: String, reason: String): Long {
+        val db = writableDatabase
+        db.query("creator_applications", arrayOf("id"), "requested_handle = ? AND status = 'pending'", arrayOf(handle), null, null, null).use {
+            require(!it.moveToFirst()) { "Для этого адреса уже есть ожидающая заявка" }
+        }
+        db.query("channels", arrayOf("id"), "handle = ?", arrayOf(handle), null, null, null).use {
+            require(!it.moveToFirst()) { "Этот адрес канала уже занят" }
+        }
+        val values = ContentValues().apply {
+            put("display_name", displayName)
+            put("requested_handle", handle)
+            put("reason", reason)
+            put("status", "pending")
+            put("created_at", System.currentTimeMillis())
+        }
+        return db.insertOrThrow("creator_applications", null, values)
+    }
+
+    fun creatorApplicationsJson(): String {
+        val items = JSONArray()
+        readableDatabase.query("creator_applications",
+            arrayOf("id", "display_name", "requested_handle", "reason", "status", "created_at"),
+            null, null, null, null, "created_at DESC").use { cursor ->
+            while (cursor.moveToNext()) items.put(JSONObject()
+                .put("id", cursor.getLong(0))
+                .put("display_name", cursor.getString(1))
+                .put("requested_handle", cursor.getString(2))
+                .put("reason", cursor.getString(3))
+                .put("status", cursor.getString(4))
+                .put("created_at", cursor.getLong(5)))
+        }
+        return items.toString()
+    }
+
+    fun reviewCreatorApplication(id: Long, approve: Boolean): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val name: String
+            val handle: String
+            db.query("creator_applications", arrayOf("display_name", "requested_handle", "status"),
+                "id = ?", arrayOf(id.toString()), null, null, null).use { cursor ->
+                if (!cursor.moveToFirst() || cursor.getString(2) != "pending") return false
+                name = cursor.getString(0)
+                handle = cursor.getString(1)
+            }
+            if (approve) {
+                db.insertOrThrow("channels", null, ContentValues().apply {
+                    put("handle", handle)
+                    put("display_name", name)
+                    put("description", "")
+                    put("created_at", System.currentTimeMillis())
+                })
+            }
+            db.update("creator_applications", ContentValues().apply {
+                put("status", if (approve) "approved" else "rejected")
+            }, "id = ? AND status = 'pending'", arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
         }
     }
 
