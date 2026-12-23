@@ -38,7 +38,6 @@ async function loadVideos(){
    const card=document.createElement('article');card.className='tile';
    if(item.has_file){const video=document.createElement('video');video.controls=true;video.preload='none';video.src='/api/v1/videos/'+item.id+'/file';if(item.has_thumbnail)video.poster='/api/v1/videos/'+item.id+'/thumbnail';card.append(video)}
    else{const preview=document.createElement('div');preview.className='empty';preview.textContent='Запись без видеофайла';card.append(preview)}
-   else{const placeholder=document.createElement('div');placeholder.className='empty';placeholder.textContent='Запись без видеофайла';card.append(placeholder)}
    const title=document.createElement('h3');title.textContent=item.title;card.append(title);
    const desc=document.createElement('p');desc.textContent=(item.description||'')+' · '+prettySize(item.size_bytes||0);card.append(desc);
    const actions=document.createElement('div');actions.style.padding='0 14px 14px';
