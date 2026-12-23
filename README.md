@@ -1,45 +1,37 @@
 # VideoHub
 
-Local-first video platform for Android. The POCO phone is the host; the Android app manages the local server and embeds the viewer site.
+Local-first video platform for Android. The Android app manages the on-device server and embeds the viewer site; uploaded media stays in the app's private storage.
 
 ## Current foundation
 
-- Android app shell (Kotlin + Jetpack Compose)
-- User-started foreground service
+- Kotlin + Jetpack Compose Android app and foreground server service
 - Ktor CIO HTTP server on port 8787
-- Embedded responsive landing page
-- Dashboard with server state, local/LAN addresses and logs
-- SQLite-backed video metadata catalog
-- JSON API for listing and registering video metadata
-- Key-protected resumable chunk uploads with retry/resume support
-- Automatic JPEG thumbnail extraction and thumbnail API
-- HTTP byte-range support for efficient playback and seeking
-- GitHub Actions workflow for building a debug APK
+- Responsive web viewer, upload form, catalogue and playback cards
+- SQLite video catalogue with duration, dimensions and automatic Shorts classification
+- Key-protected direct and resumable uploads (up to 1 GiB per file)
+- JPEG poster extraction and thumbnail endpoint
+- HTTP byte-range support for seeking and partial playback
+- GitHub Actions debug APK workflow
 
 ## Local endpoints
 
 - Viewer: `http://127.0.0.1:8787/`
-- Health: `http://127.0.0.1:8787/health`
-- Video catalog: `GET http://127.0.0.1:8787/api/v1/videos`
-- Video playback: `GET /api/v1/videos/{id}/file`
-- Add metadata: `POST /api/v1/videos?title=...&description=...`
+- Health: `GET /health`
+- Catalogue: `GET /api/v1/videos`
+- Playback: `GET /api/v1/videos/{id}/file`
+- Poster: `GET /api/v1/videos/{id}/thumbnail`
 
-### Upload API (raw video body)
+## Uploads
 
-The device-local admin key is shown in the Android server dashboard. Keep it private. Both upload flows require this key. The direct raw-body endpoint accepts MP4, WebM, QuickTime and Matroska files up to 1 GiB. The web page uses resumable uploads in 4 MiB chunks, displays progress and retries failed chunks. Completed videos are stored in app-private storage and receive an automatically extracted JPEG poster when extraction succeeds. Playback supports HTTP byte ranges for seeking and partial delivery.
+The device-local admin key is shown in the Android dashboard; keep it private. The web uploader sends resumable 4 MiB chunks, tracks progress and retries failed requests. Accepted formats are MP4, WebM, QuickTime and Matroska. Files are stored under app-private storage with generated filenames.
 
-```bash
-curl -X POST "http://127.0.0.1:8787/api/v1/uploads?title=Sample&description=Test" \
-  -H "X-VideoHub-Key: YOUR_DEVICE_KEY" \
-  -H "Content-Type: video/mp4" \
-  --data-binary "@sample.mp4"
-```
+## Video metadata
 
-Accepted MIME types: MP4, WebM, QuickTime and Matroska. Uploads are stored in the app's private files directory and registered in SQLite. This first upload path is not resumable yet; resumable sessions, playback/streaming, thumbnail extraction and richer quota management remain upcoming work.
+After upload, Android attempts to read duration and display dimensions. Portrait videos with an aspect ratio of at least 1.2 and duration up to 180 seconds are classified as Shorts. This is an automatic feed classification heuristic, not a guarantee of eligibility on any external platform. If metadata extraction fails, the video remains in the regular feed.
 
 ## Build
 
-The GitHub Actions workflow runs `gradle assembleDebug` with JDK 17 and Gradle 8.11.1. Open the project in Android Studio with Android SDK 35 for local development.
+GitHub Actions runs `gradle assembleDebug` with JDK 17 and Gradle 8.11.1. Open the project in Android Studio with Android SDK 35 for local development.
 
 ## Public access
 
