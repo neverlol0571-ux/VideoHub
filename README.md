@@ -11,6 +11,9 @@ Local-first video platform for Android. The POCO phone is the host; the Android 
 - Dashboard with server state, local/LAN addresses and logs
 - SQLite-backed video metadata catalog
 - JSON API for listing and registering video metadata
+- Key-protected resumable chunk uploads with retry/resume support
+- Automatic JPEG thumbnail extraction and thumbnail API
+- HTTP byte-range support for efficient playback and seeking
 - GitHub Actions workflow for building a debug APK
 
 ## Local endpoints
