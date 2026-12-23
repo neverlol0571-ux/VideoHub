@@ -30,7 +30,7 @@ On upload completion, Android's MediaMetadataRetriever attempts to extract durat
 
 ## Categories and catalogue search
 
-SQLite schema version 6 stores video categories, channel ownership and a local creator-channel profile. Existing records migrate to the default owner channel without deleting media. Existing records migrate to the default category without deleting media. Upload sessions persist the selected category and apply it when the upload is finalized. The catalogue API returns category metadata; the web UI filters by category and searches title, description and category text.
+SQLite schema version 7 stores video categories, channel ownership, the local creator-channel profile and creator applications. Existing records migrate to the default owner channel without deleting media. Existing records migrate to the default category without deleting media. Upload sessions persist the selected category and apply it when the upload is finalized. The catalogue API returns category metadata; the web UI filters by category and searches title, description and category text.
 
 ## Editing and posters
 
