@@ -29,6 +29,10 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Collections
 
+object VideoCategories {
+ val ALLOWED = setOf("Игры", "Технологии", "Обучение", "Развлечения", "Музыка", "Спорт", "Новости", "Другое")
+}
+
 object ServerRuntime {
  private const val PORT = 8787
  @Volatile private var engine: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
@@ -92,7 +96,9 @@ object ServerRuntime {
       val description = call.request.queryParameters["description"]?.trim().orEmpty()
       val mime = call.request.queryParameters["mime"]?.lowercase().orEmpty()
       val total = call.request.queryParameters["size"]?.toLongOrNull() ?: -1L
-      val id = ResumableUploads.create(app, title, description, mime, total)
+      val category = call.request.queryParameters["category"]?.trim().orEmpty().ifBlank { "Другое" }
+      if (category !in VideoCategories.ALLOWED) error("Unsupported category")
+      val id = ResumableUploads.create(app, title, description, mime, total, category)
       call.respondText(JSONObject().put("upload_id", id).put("offset", 0).toString(), ContentType.Application.Json, HttpStatusCode.Created)
      } catch (error: Throwable) {
       call.respond(HttpStatusCode.BadRequest, error.message ?: "Invalid upload")
@@ -150,11 +156,12 @@ object ServerRuntime {
      }
      val title = call.request.queryParameters["title"]?.trim().orEmpty()
      val description = call.request.queryParameters["description"]?.trim().orEmpty()
+     val category = call.request.queryParameters["category"]?.trim().orEmpty().ifBlank { "Другое" }
      val mime = call.request.headers["Content-Type"]?.substringBefore(";")?.lowercase().orEmpty()
      val allowed = setOf("video/mp4", "video/webm", "video/quicktime", "video/x-matroska")
      val length = call.request.headers["Content-Length"]?.toLongOrNull() ?: -1L
      val maxBytes = 1024L * 1024L * 1024L
-     if (title.isBlank() || title.length > 100 || description.length > 10000 || mime !in allowed || length !in 1..maxBytes) {
+     if (title.isBlank() || title.length > 100 || description.length > 10000 || category !in VideoCategories.ALLOWED || mime !in allowed || length !in 1..maxBytes) {
       call.respond(HttpStatusCode.BadRequest, "Invalid metadata, media type, or file size (max 1 GiB)")
       return@post
      }
@@ -183,7 +190,7 @@ object ServerRuntime {
       if (written != length) throw IllegalArgumentException("Incomplete upload")
       if (!temp.renameTo(target)) throw IllegalStateException("Could not finalize uploaded file")
       val catalog = VideoCatalog(app)
-      val videoId = catalog.insert(title, description, target.name, mime, written, VideoMetadata.inspect(target))
+      val videoId = catalog.insert(title, description, target.name, mime, written, VideoMetadata.inspect(target), category)
       VideoThumbnails.create(app, target, videoId)?.let { catalog.setThumbnail(videoId, it) }
       call.respondText(JSONObject().put("id", videoId).put("size_bytes", written).put("status", "stored").toString(), ContentType.Application.Json, HttpStatusCode.Created)
       ServerLog.add("Видео загружено: $title ($written bytes)")
@@ -201,12 +208,13 @@ object ServerRuntime {
      if (id == null || id <= 0L) { call.respond(HttpStatusCode.BadRequest, "Invalid video ID"); return@put }
      val title = call.request.queryParameters["title"]?.trim().orEmpty()
      val description = call.request.queryParameters["description"]?.trim().orEmpty()
-     if (title.isBlank() || title.length > 100 || description.length > 10000) {
+     val category = call.request.queryParameters["category"]?.trim().orEmpty().ifBlank { "Другое" }
+     if (title.isBlank() || title.length > 100 || description.length > 10000 || category !in VideoCategories.ALLOWED) {
       call.respond(HttpStatusCode.BadRequest, "Title must be 1-100 characters; description max 10000"); return@put
      }
      val catalog = VideoCatalog(app)
      if (catalog.mediaFile(id) == null) { call.respond(HttpStatusCode.NotFound, "Video not found"); return@put }
-     catalog.updateDetails(id, title, description)
+     catalog.updateDetails(id, title, description, category)
      ServerLog.add("Данные видео обновлены: $id")
      call.respondText(JSONObject().put("status", "updated").put("id", id).toString(), ContentType.Application.Json)
     }
