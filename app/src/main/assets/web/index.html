@@ -23,6 +23,26 @@ h1{font-size:clamp(28px,5vw,44px);margin:0 0 8px}.muted{color:var(--muted);line-
 </div>
 <small>Пока доступен основной локальный канал MineReal_Studio. Новые авторы и публичные подписки появятся после внедрения системы аккаунтов и заявок.</small>
 </section>
+<section class="panel" id="creatorApplyPanel">
+<h2>Стать автором VideoHub</h2>
+<p class="muted">Отправь заявку на создание канала. Заявки проверяет владелец платформы. Не указывай личные контакты или пароли.</p>
+<div class="formgrid">
+<input class="field" id="applyName" maxlength="60" placeholder="Название будущего канала">
+<input class="field" id="applyHandle" maxlength="24" placeholder="Адрес канала, например my_channel">
+<textarea class="field wide" id="applyReason" maxlength="1000" rows="3" placeholder="Коротко расскажи, что планируешь публиковать (необязательно)"></textarea>
+<div class="wide"><button id="submitApplication">Отправить заявку</button> <span class="status" id="applyStatus" role="status"></span></div>
+</div>
+<small>Адрес: от 3 до 24 символов, латинские буквы, цифры и подчёркивание.</small>
+</section>
+<section class="panel" id="creatorReviewPanel">
+<h2>Заявки авторов · панель владельца</h2>
+<p class="muted">Доступна только с ключом администратора.</p>
+<div class="formgrid">
+<input class="field" id="reviewKey" type="password" autocomplete="off" placeholder="Ключ администратора">
+<div><button id="loadApplications">Показать заявки</button> <span class="status" id="reviewStatus" role="status"></span></div>
+</div>
+<div id="applicationsList" class="muted" style="margin-top:12px">Заявки ещё не загружены.</div>
+</section>
 <section class="panel"><h2>Загрузить видео</h2>
 <div class="formgrid">
 <input class="field" id="title" maxlength="100" placeholder="Название видео (до 100 символов)">
@@ -59,6 +79,50 @@ $('saveChannel').addEventListener('click',async()=>{
  }catch(error){$('channelStatus').textContent='Не удалось сохранить: '+error.message}
  finally{button.disabled=false}
 });
+$('applyHandle').addEventListener('input',()=>{$('applyHandle').value=$('applyHandle').value.toLowerCase().replace(/[^a-z0-9_]/g,'')});
+$('submitApplication').addEventListener('click',async()=>{
+ const name=$('applyName').value.trim(),handle=$('applyHandle').value.trim(),reason=$('applyReason').value.trim();
+ const status=$('applyStatus'),button=$('submitApplication');
+ if(!name||handle.length<3){status.textContent='Укажи название и корректный адрес канала.';return}
+ button.disabled=true;
+ try{
+  const result=await requestJson('/api/v1/creator-applications?display_name='+encodeURIComponent(name)+'&handle='+encodeURIComponent(handle)+'&reason='+encodeURIComponent(reason),{method:'POST'});
+  status.textContent='Заявка #'+result.id+' отправлена. Решение принимает владелец.';
+  $('applyName').value='';$('applyHandle').value='';$('applyReason').value='';
+ }catch(error){status.textContent='Не удалось отправить: '+error.message}
+ finally{button.disabled=false}
+});
+async function loadApplications(){
+ const key=$('reviewKey').value.trim()||$('channelKey').value.trim()||$('key').value.trim();
+ if(!key){$('reviewStatus').textContent='Введи ключ администратора.';return}
+ const root=$('applicationsList');$('loadApplications').disabled=true;
+ try{
+  const items=await requestJson('/api/v1/admin/creator-applications',{headers:{'X-VideoHub-Key':key}});
+  root.replaceChildren();
+  if(!items.length){root.textContent='Заявок пока нет.';return}
+  for(const item of items){
+   const card=document.createElement('div');card.className='tile';card.style.padding='14px';card.style.margin='10px 0';
+   const heading=document.createElement('strong');heading.textContent=item.display_name+' · @'+item.requested_handle;card.append(heading);
+   const detail=document.createElement('p');detail.textContent=(item.reason||'Без описания')+' · '+item.status;detail.style.color='var(--muted)';card.append(detail);
+   if(item.status==='pending'){
+    for(const [decision,label] of [['approve','Одобрить'],['reject','Отклонить']]){
+     const button=document.createElement('button');button.textContent=label;button.style.marginRight='8px';
+     if(decision==='reject'){button.style.background='#482331';button.style.color='#ffdce5'}
+     button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await requestJson('/api/v1/admin/creator-applications/'+item.id+'/review?decision='+decision,{method:'POST',headers:{'X-VideoHub-Key':key}});$('reviewStatus').textContent='Заявка #'+item.id+' обработана.';await loadApplications()}
+      catch(error){$('reviewStatus').textContent='Ошибка: '+error.message;button.disabled=false}
+     });
+     card.append(button);
+    }
+   }
+   root.append(card);
+  }
+  $('reviewStatus').textContent='Заявок в списке: '+items.length;
+ }catch(error){$('reviewStatus').textContent='Не удалось загрузить: '+error.message}
+ finally{$('loadApplications').disabled=false}
+}
+$('loadApplications').addEventListener('click',loadApplications);
 function prettySize(n){if(n<1024*1024)return (n/1024).toFixed(0)+' КБ';return (n/1024/1024).toFixed(1)+' МБ'}
 function prettyDuration(ms){if(!ms)return 'Длительность неизвестна';const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return h?`${h}:${String(m%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${m}:${String(s%60).padStart(2,'0')}`}
 let currentFilter='all',currentCategory='all';
