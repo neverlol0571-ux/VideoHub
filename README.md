@@ -12,6 +12,8 @@ Local-first video platform for Android. The Android app manages the on-device se
 - Generated JPEG posters and authenticated custom poster uploads
 - Authenticated title/description editing, category assignment and video deletion
 - Catalogue search across titles, descriptions and categories, plus category filters
+- Local creator channel profile with editable name/description and stable handle
+- Video-to-channel ownership field with migration for existing catalogue entries
 - HTTP byte-range support for seeking and partial playback
 - GitHub Actions debug APK workflow
 
