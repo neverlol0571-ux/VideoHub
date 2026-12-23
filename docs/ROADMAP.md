@@ -15,11 +15,13 @@
 - [x] Browser upload in 4 MiB chunks with retries and progress
 - [x] Private media storage with generated filenames
 - [x] JPEG thumbnail generation and thumbnail API
+- [x] Authenticated custom poster upload (JPEG/PNG/WebP, 5 MiB)
+- [x] Authenticated title and description editing
+- [x] Authenticated video deletion
 - [x] HTTP byte-range playback support
 - [x] Duration and display-dimension extraction
 - [x] Automatic portrait Shorts classification
 - [x] Shorts and long-video catalogue filters
-- [ ] Custom poster upload and metadata editing
 - [ ] Adaptive renditions/transcoding evaluation
 
 ## Milestone 3 — public access
