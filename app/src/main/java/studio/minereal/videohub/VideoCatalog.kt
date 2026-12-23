@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
-class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 5) {
+class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", null, 6) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE videos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,7 +23,15 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
             width INTEGER NOT NULL DEFAULT 0,
             height INTEGER NOT NULL DEFAULT 0,
             is_short INTEGER NOT NULL DEFAULT 0,
-            category TEXT NOT NULL DEFAULT 'Другое'
+            category TEXT NOT NULL DEFAULT 'Другое',
+            channel_id INTEGER
+        )""")
+        db.execSQL("""CREATE TABLE channels (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            handle TEXT NOT NULL UNIQUE,
+            display_name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL
         )""")
     }
 
@@ -45,13 +53,68 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
         if (oldVersion < 5) {
             db.execSQL("ALTER TABLE videos ADD COLUMN category TEXT NOT NULL DEFAULT 'Другое'")
         }
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE videos ADD COLUMN channel_id INTEGER")
+            db.execSQL("""CREATE TABLE channels (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                handle TEXT NOT NULL UNIQUE,
+                display_name TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL
+            )""")
+        }
+    }
+
+    private fun ensureDefaultChannel(): Long {
+        val db = writableDatabase
+        db.query("channels", arrayOf("id"), "handle = ?", arrayOf("minerealstudio"), null, null, null).use { cursor ->
+            if (cursor.moveToFirst()) return cursor.getLong(0)
+        }
+        val id = db.insertOrThrow("channels", null, ContentValues().apply {
+            put("handle", "minerealstudio")
+            put("display_name", "MineReal_Studio")
+            put("description", "Официальный канал MineReal_Studio")
+            put("created_at", System.currentTimeMillis())
+        })
+        db.execSQL("UPDATE videos SET channel_id = ? WHERE channel_id IS NULL", arrayOf(id))
+        return id
+    }
+
+    fun channelJson(id: Long): String? {
+        ensureDefaultChannel()
+        readableDatabase.query("channels", arrayOf("id", "handle", "display_name", "description", "created_at"), "id = ?", arrayOf(id.toString()), null, null, null).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            return JSONObject().put("id", cursor.getLong(0)).put("handle", cursor.getString(1))
+                .put("display_name", cursor.getString(2)).put("description", cursor.getString(3))
+                .put("created_at", cursor.getLong(4)).toString()
+        }
+    }
+
+    fun channelsJson(): String {
+        ensureDefaultChannel()
+        val result = JSONArray()
+        readableDatabase.query("channels", arrayOf("id", "handle", "display_name", "description", "created_at"), null, null, null, null, "created_at ASC").use { cursor ->
+            while (cursor.moveToNext()) result.put(JSONObject().put("id", cursor.getLong(0)).put("handle", cursor.getString(1))
+                .put("display_name", cursor.getString(2)).put("description", cursor.getString(3)).put("created_at", cursor.getLong(4)))
+        }
+        return result.toString()
+    }
+
+    fun updateDefaultChannel(displayName: String, description: String): Int {
+        val db = writableDatabase
+        val id = ensureDefaultChannel()
+        return db.update("channels", ContentValues().apply {
+            put("display_name", displayName); put("description", description)
+        }, "id = ?", arrayOf(id.toString()))
     }
 
     fun add(title: String, description: String): Long = insert(title, description, null, null, 0L)
 
     fun insert(title: String, description: String, fileName: String?, mimeType: String?, size: Long, metadata: VideoMetadata.Info? = null, category: String = "Другое"): Long {
+        val channelId = ensureDefaultChannel()
         val values = ContentValues().apply {
             put("title", title); put("description", description)
+            put("channel_id", channelId)
             put("created_at", System.currentTimeMillis())
             put("file_name", fileName); put("mime_type", mimeType); put("size_bytes", size)
             put("duration_ms", metadata?.durationMs ?: 0L)
@@ -99,7 +162,7 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
     fun listJson(): String {
         val items = JSONArray()
         readableDatabase.query("videos",
-            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes", "thumbnail_file", "duration_ms", "width", "height", "is_short", "category"),
+            arrayOf("id", "title", "description", "created_at", "visibility", "file_name", "mime_type", "size_bytes", "thumbnail_file", "duration_ms", "width", "height", "is_short", "category", "channel_id"),
             null, null, null, null, "created_at DESC").use { cursor ->
             while (cursor.moveToNext()) {
                 items.put(JSONObject()
@@ -116,7 +179,8 @@ class VideoCatalog(context: Context) : SQLiteOpenHelper(context, "videohub.db", 
                     .put("width", cursor.getInt(10))
                     .put("height", cursor.getInt(11))
                      .put("is_short", cursor.getInt(12) == 1)
-                    .put("category", cursor.getString(13)))
+                    .put("category", cursor.getString(13))
+                    .put("channel_id", if (cursor.isNull(14)) JSONObject.NULL else cursor.getLong(14)))
             }
         }
         return items.toString()
