@@ -52,6 +52,48 @@ object ServerRuntime {
     get("/health") {
      call.respondText("""{"status":"ok","service":"videohub-local","version":"0.2.0"}""", ContentType.Application.Json)
     }
+    post("/api/v1/creator-applications") {
+     val name = call.request.queryParameters["display_name"]?.trim().orEmpty()
+     val handle = call.request.queryParameters["handle"]?.trim()?.lowercase().orEmpty()
+     val reason = call.request.queryParameters["reason"]?.trim().orEmpty()
+     if (name.length !in 1..60 || !handle.matches(Regex("[a-z0-9_]{3,24}")) || reason.length > 1000) {
+      call.respond(HttpStatusCode.BadRequest, "Проверь название, адрес (3–24 символа: a-z, 0-9, _) и описание (до 1000 символов)")
+      return@post
+     }
+     try {
+      val id = VideoCatalog(app).submitCreatorApplication(name, handle, reason)
+      ServerLog.add("Получена заявка автора #$id")
+      call.respondText(JSONObject().put("id", id).put("status", "pending").toString(), ContentType.Application.Json, HttpStatusCode.Created)
+     } catch (error: Throwable) {
+      call.respond(HttpStatusCode.Conflict, error.message ?: "Заявка не принята")
+     }
+    }
+    get("/api/v1/admin/creator-applications") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@get
+     }
+     call.respondText(VideoCatalog(app).creatorApplicationsJson(), ContentType.Application.Json)
+    }
+    post("/api/v1/admin/creator-applications/{id}/review") {
+     if (!UploadSecurity.matches(app, call.request.headers["X-VideoHub-Key"])) {
+      call.respond(HttpStatusCode.Unauthorized, "Admin key required"); return@post
+     }
+     val id = call.parameters["id"]?.toLongOrNull()
+     val decision = call.request.queryParameters["decision"]
+     if (id == null || id <= 0L || decision !in setOf("approve", "reject")) {
+      call.respond(HttpStatusCode.BadRequest, "Invalid application ID or decision"); return@post
+     }
+     try {
+      val updated = VideoCatalog(app).reviewCreatorApplication(id, decision == "approve")
+      if (!updated) call.respond(HttpStatusCode.Conflict, "Заявка уже рассмотрена или не найдена")
+      else {
+       ServerLog.add("Заявка автора #$id: $decision")
+       call.respondText(JSONObject().put("id", id).put("status", if (decision == "approve") "approved" else "rejected").toString(), ContentType.Application.Json)
+      }
+     } catch (error: Throwable) {
+      call.respond(HttpStatusCode.Conflict, error.message ?: "Не удалось обработать заявку")
+     }
+    }
     get("/api/v1/channels") {
      call.respondText(VideoCatalog(app).channelsJson(), ContentType.Application.Json)
     }
