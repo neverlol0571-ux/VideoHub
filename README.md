@@ -9,7 +9,8 @@ Local-first video platform for Android. The Android app manages the on-device se
 - Responsive web viewer, upload form, catalogue and playback cards
 - SQLite video catalogue with duration, dimensions and automatic Shorts classification
 - Key-protected direct and resumable uploads (up to 1 GiB per file)
-- JPEG poster extraction and thumbnail endpoint
+- Generated JPEG posters and authenticated custom poster uploads
+- Authenticated title/description editing and video deletion
 - HTTP byte-range support for seeking and partial playback
 - GitHub Actions debug APK workflow
 
@@ -21,9 +22,9 @@ Local-first video platform for Android. The Android app manages the on-device se
 - Playback: `GET /api/v1/videos/{id}/file`
 - Poster: `GET /api/v1/videos/{id}/thumbnail`
 
-## Uploads
+## Uploads and editing
 
-The device-local admin key is shown in the Android dashboard; keep it private. The web uploader sends resumable 4 MiB chunks, tracks progress and retries failed requests. Accepted formats are MP4, WebM, QuickTime and Matroska. Files are stored under app-private storage with generated filenames.
+The device-local admin key is shown in the Android dashboard; keep it private. The web uploader sends resumable 4 MiB chunks, tracks progress and retries failed requests. Accepted formats are MP4, WebM, QuickTime and Matroska. Files are stored under app-private storage with generated filenames. Video title and description can be edited in the web catalogue. Custom JPEG, PNG or WebP posters (up to 5 MiB) are converted to optimized JPEG files.
 
 ## Video metadata
 
