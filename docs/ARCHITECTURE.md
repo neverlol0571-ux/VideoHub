@@ -23,7 +23,7 @@ Never display a guessed or stale URL as online. Mark a URL active only after pro
 ## Roadmap
 1. Foundation: Android shell, foreground service, Ktor server, web landing page, dashboard and logs.
 2. Tunnel lifecycle: provider adapter, process supervision, URL parsing, health verification, reconnect/backoff and visible URL state. Cloudflare Quick Tunnels are the first candidate, pending Android ARM64 binary support and current provider terms.
-3. Media pipeline: key-protected raw uploads (initial implementation, 1 GiB per-file ceiling), metadata in SQLite and private app storage; next add resumable sessions, playback/streaming, thumbnails, transcoding evaluation and stronger quota management.
+3. Media pipeline: key-protected direct and resumable uploads (1 GiB per-file ceiling), chunk retries, metadata in SQLite, private app storage, JPEG thumbnails and HTTP byte-range playback. Next: media metadata (duration/dimensions), optional custom posters, and evaluation of adaptive transcoding without overloading the phone.
 4. Backend: SQLite metadata, channels, creator application/approval, publishing permissions, playlists, comments, likes and subscriptions.
 5. Viewer: responsive navigation, long-form player, Shorts, search, 3-day history expiry and baseline recommendations.
 6. Hardening: admin authentication, abuse prevention, backups, diagnostics and thermal safeguards.
