@@ -10,6 +10,7 @@ import io.ktor.server.response.respondText
 import io.ktor.server.response.respondFile
 import io.ktor.http.HttpHeaders
 import io.ktor.server.response.respond
+import io.ktor.server.plugins.partialcontent.PartialContent
 import io.ktor.server.routing.get
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
@@ -35,6 +36,7 @@ object ServerRuntime {
   if (engine != null) return@runCatching
   val app = context.applicationContext
   engine = embeddedServer(CIO, host = "0.0.0.0", port = PORT) {
+   install(PartialContent)
    routing {
     get("/") {
      val html = app.assets.open("web/index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
