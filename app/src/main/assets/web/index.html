@@ -48,6 +48,31 @@ async function loadVideos(){
    const type=item.is_short?'Shorts':'Видео';
    desc.textContent=[item.description||'',type,prettyDuration(item.duration_ms||0),dimensions,prettySize(item.size_bytes||0)].filter(Boolean).join(' · ');card.append(desc);
    const actions=document.createElement('div');actions.style.padding='0 14px 14px';
+   const edit=document.createElement('button');edit.textContent='Изменить';edit.style.marginRight='7px';
+   edit.addEventListener('click',async()=>{
+    const key=$('key').value;if(!key){$('uploadStatus').textContent='Введи ключ администратора.';return}
+    const title=prompt('Название видео (до 100 символов):',item.title);if(title===null)return;
+    const description=prompt('Описание (до 10 000 символов):',item.description||'');if(description===null)return;
+    try{
+     await requestJson('/api/v1/videos/'+item.id+'?title='+encodeURIComponent(title)+'&description='+encodeURIComponent(description),{method:'PUT',headers:{'X-VideoHub-Key':key}});
+     await loadVideos();$('uploadStatus').textContent='Данные видео обновлены.';
+    }catch(e){$('uploadStatus').textContent='Не удалось изменить видео: '+e.message}
+   });
+   const cover=document.createElement('button');cover.textContent='Обложка';cover.style.marginRight='7px';
+   const coverInput=document.createElement('input');coverInput.type='file';coverInput.accept='image/jpeg,image/png,image/webp';coverInput.hidden=true;
+   cover.addEventListener('click',()=>coverInput.click());
+   coverInput.addEventListener('change',async()=>{
+    const image=coverInput.files[0],key=$('key').value;if(!image)return;
+    if(!key){$('uploadStatus').textContent='Введи ключ администратора.';coverInput.value='';return}
+    if(image.size>5*1024*1024){$('uploadStatus').textContent='Обложка должна быть не больше 5 МиБ.';coverInput.value='';return}
+    cover.disabled=true;
+    try{
+     await requestJson('/api/v1/videos/'+item.id+'/thumbnail',{method:'POST',headers:{'X-VideoHub-Key':key,'Content-Type':image.type},body:image});
+     $('uploadStatus').textContent='Обложка обновлена.';await loadVideos();
+    }catch(e){$('uploadStatus').textContent='Не удалось загрузить обложку: '+e.message}
+    finally{cover.disabled=false;coverInput.value=''}
+   });
+   actions.append(edit,cover,coverInput);
    const remove=document.createElement('button');remove.textContent='Удалить';remove.style.background='#482331';remove.style.color='#ffdce5';
    remove.addEventListener('click',async()=>{const key=$('key').value;if(!key){$('uploadStatus').textContent='Введи ключ администратора для удаления.';return}if(!confirm('Удалить это видео с телефона?'))return;remove.disabled=true;try{const response=await fetch('/api/v1/videos/'+item.id,{method:'DELETE',headers:{'X-VideoHub-Key':key}});if(!response.ok)throw new Error(await response.text());await loadVideos()}catch(e){$('uploadStatus').textContent='Не удалось удалить: '+e.message;remove.disabled=false}});
    actions.append(remove);card.append(actions);
