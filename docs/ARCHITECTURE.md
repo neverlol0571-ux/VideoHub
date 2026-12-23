@@ -12,6 +12,9 @@ VideoHub Android app
   │         ├─ /                         embedded web UI
   │         ├─ /health                   health check
   │         ├─ /api/v1/videos            SQLite catalogue
+         ├─ /api/v1/channels          creator channel directory
+         ├─ /api/v1/channels/{id}     public channel profile
+         ├─ PUT /api/v1/channels/me   authenticated owner profile update
   │         ├─ /api/v1/videos/{id}/file  byte-range media playback
   │         ├─ /api/v1/videos/{id}/thumbnail
   │         ├─ PUT /api/v1/videos/{id}   authenticated metadata editing
