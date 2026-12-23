@@ -53,7 +53,7 @@ object ResumableUploads {
         return try {
             val catalog = VideoCatalog(context)
             val videoId = catalog.insert(info.getString("title"), info.getString("description"),
-                target.name, info.getString("mime"), target.length(), VideoMetadata.inspect(target))
+                target.name, info.getString("mime"), target.length(), VideoMetadata.inspect(target), info.optString("category", "Другое"))
             VideoThumbnails.create(context, target, videoId)?.let { catalog.setThumbnail(videoId, it) }
             metadata.delete()
             videoId
