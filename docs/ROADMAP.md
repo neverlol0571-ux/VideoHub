@@ -32,7 +32,10 @@
 - [ ] Security review before public exposure
 
 ## Milestone 4 — platform features
-- [ ] Channels and creator application/approval
+- [x] Initial local creator channel profile and public read API
+- [x] Associate uploaded videos with the owner channel
+- [ ] Multiple creator channels and channel-specific video pages
+- [ ] Creator application and owner approval workflow
 - [ ] Subscriptions, likes, comments and playlists
 - [ ] Search, 3-day history and recommendations
 - [ ] Creator analytics and moderation
